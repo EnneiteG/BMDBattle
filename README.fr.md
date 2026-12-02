@@ -9,6 +9,9 @@ rouvrez le BMD dans Blender pour poursuivre vos retouches.
 
 **Versions de Blender testées :** 5.2.2 LTS et 5.3.0.
 
+Pour essayer votre mod en jeu après l’export, vous pouvez l’installer avec
+[Battle Mod Manager](https://github.com/EnneiteG/Battle-Mod-Manager).
+
 ## Pourquoi j’ai créé BMDBattle
 
 J’ai découvert *Jedi Power Battles* sur la première PlayStation. Quand j’ai

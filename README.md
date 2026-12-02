@@ -9,6 +9,9 @@ exported BMD in Blender to keep working on it.
 
 **Tested Blender versions:** 5.2.2 LTS and 5.3.0.
 
+To try your exported mod in the game, you can install it with
+[Battle Mod Manager](https://github.com/EnneiteG/Battle-Mod-Manager).
+
 ## Why I made BMDBattle
 
 I first played *Jedi Power Battles* on the original PlayStation. When I played
