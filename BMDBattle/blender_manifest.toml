@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "bmdbattle"
+version = "0.6.44"
+name = "BMDBattle"
+tagline = "Create, import and edit Jedi Power Battles BMD models"
+maintainer = "EnneiteG"
+type = "add-on"
+tags = ["Import-Export"]
+blender_version_min = "5.1.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Read game assets and export mods, BMD, FBX and PWR"

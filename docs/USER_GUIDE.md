@@ -1,0 +1,101 @@
+# BMDBattle user guide
+
+English · [Français](USER_GUIDE.fr.md)
+
+BMDBattle by **EnneiteG** reads and writes BMD models for the remaster of
+*Jedi Power Battles*. These are not Nintendo J3D2 BMD files.
+
+## Installation
+
+In Blender’s preferences, choose **Install from Disk** and select the ZIP
+without extracting it. Open the **BMDBattle** tab in the 3D Viewport sidebar
+(**N**). To build the ZIP yourself, see the [README](../README.md).
+
+## Edit an existing BMD
+
+1. Set the game directory (**Dossier du jeu (lecture)**) in the extension
+   preferences so BMDBattle can find the game’s resources.
+2. Click **Importer BMD**. It imports the mesh, pivots, armature if present,
+   and any external textures it can resolve.
+3. Edit the shape, materials or texture placement (UVs) directly on the
+   imported mesh.
+4. Return to Object Mode. Choose **Export BMD** to save the model, or
+   **Exporter le dossier de mod** to include the textures your mod needs.
+
+## Create a model from scratch
+
+- **Static object:** create a mesh with faces, UVs and a single assigned
+  material. If you supply its image, a new static model needs no game directory.
+- **Humanoid:** choose **Créer une armature humanoïde**, adjust the pivots,
+  then use **Préparer le maillage sélectionné** on your mesh. This creates
+  vertex groups; you assign the vertices. Give each vertex one bone at weight 1.
+- **Vehicle or other non-humanoid:** use **Créer une armature depuis un modèle de référence…**
+  to take the hierarchy, pivots and bone roles from a reference BMD. Build
+  your own geometry around that rig. This does not copy the donor’s bodywork,
+  collision geometry or all its rendering commands.
+
+The game supplies animations from external CAD files. Blender Actions are not
+saved in the BMD. Choose the model filename the game should replace (for
+example, `obi_wan.bmd`); your Blender object can have a different name.
+
+## Textures and mod folders
+
+1. In the material properties, choose **Image BMD**, assign the material to
+   the faces, and lay out the UVs. The full Blender shader graph is not exported.
+2. Choose an empty mod folder outside the game installation. Its parent
+   directory must already exist. For **BMD cible**, enter a filename, not a path.
+3. Click **Exporter le dossier de mod**. For a character with a custom image,
+   the result looks like this:
+
+   ```text
+   MyMod/
+   └── res/MODEL/
+       ├── obi_wan.bmd
+       └── tga/my_character.tga
+   ```
+
+The BMD stores the texture name; the image stays in a separate file. The
+extension places new images in `res/MODEL/tga/`. If the model reuses a texture
+already in the game, you don’t need to copy it.
+
+## Install your mod
+
+Close the game, then choose one of these methods:
+
+- **With [Battle Mod Manager](https://github.com/EnneiteG/Battle-Mod-Manager/releases):**
+  add the exported folder (`MyMod` in the example),
+  check the mod, then click **Install**.
+- **By hand:** back up the original files you’re replacing, then copy the
+  **contents** of `MyMod` into the game’s installation folder, keeping the
+  subfolders in place. The BMD goes in `res/MODEL/` and any textures go in
+  `res/MODEL/tga/`.
+
+To update your mod, export it to a **new empty folder**. Use **Update** in
+the manager, or copy the files over again if you installed by hand. Keep
+your backup of the originals.
+
+## Armature pivots
+
+New imports, humanoid templates and reference rigs point bones toward the next
+joint and connect them where appropriate. Branches, attachments and coincident
+pivots may remain unconnected. **The head is the native pivot; the tail is a
+Blender display and editing aid.**
+
+When pivot editing is supported, move the shared endpoint in Edit Mode rather
+than moving the entire connected bone. Existing `.blend` files retain their
+bone axes and Actions. To use the new axes, reimport the BMD and regenerate
+Actions from its CAD.
+
+## Known limitations
+
+- **Animations:** the extension does not export animations made in Blender.
+  A character can use the game’s existing animations if its skeleton is compatible.
+- **Joints:** each vertex must follow a single bone. A vertex at the elbow,
+  for example, can’t follow the upper arm halfway and the forearm halfway.
+- **Existing models:** some models let you reshape several parts together;
+  other models may refuse a similar edit on export. The file `skin2.bmd` is
+  not supported.
+- **Fine details:** a very thin face can collapse on export if its vertices
+  are too close together for the game’s file format to tell them apart.
+- **Collisions:** cutting a visible opening in a model doesn’t necessarily
+  mean the player can walk through it in the game.

@@ -1,0 +1,27 @@
+BMDBattle original extension code
+Author: EnneiteG
+SPDX-License-Identifier: GPL-3.0-or-later
+
+BMDBattle is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+BMDBattle is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full GNU General Public License version 3 is included in COPYING and at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Scope: the original code in this extension only. No game models, textures,
+animations, captures or third-party reference projects are distributed in this
+archive. This notice does not license those resources or change their ownership.
+
+License choice explicitly approved by the project user on 2026-10-16.
+
+Third-party component: vendor_fbx/{data_types,encode_bin,export_fbx_bin,fbx_utils}.py
+from Blender's io_scene_fbx (Blender 3.5 distribution), GPL-2.0-or-later,
+distributed here under GPL version 3. Copyright Campbell Barton, Bastien
+Montagne, Blender Foundation and assimp contributors as credited in each
+source header. Upstream: https://github.com/blender/blender-addons/tree/blender-v3.5-release/io_scene_fbx
+Local adaptations: modern Blender mesh/material APIs and package-local imports.
