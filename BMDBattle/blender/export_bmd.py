@@ -36,7 +36,7 @@ from ..bmd.rebuild import Reconstruction
 from ..bmd.grouped_rebuild import GroupedReconstruction
 from ..bmd.repeated_records import hidden_corners
 from . import authored_articulated, authored_static, corner_source, export_scope, fed_lock, rebuild, repeated_records, s3_choice, vertex_delete
-from .uv_values import same_uv
+from .uv_values import game_uv, same_uv
 from . import texture_atlas
 
 EXPORT_MODES=(
@@ -297,13 +297,14 @@ def source_mesh(context, obj, positions=False, attributes=False, auto=False, *, 
             raise ValueError('Edited BMD texture associations are outside no-change export')
         slots=(0,1,2) if source[2]==0 else (2,1,3)
         for loop, corner, source_uv, source_color in zip(polygon.loop_indices, slots, uvs, rgba):
+            coords = game_uv(uv, loop)
             if attributes:
                 key=(source[0],source[1],corner)
-                attribute_loop_request(attribute_requests,key,tuple(uv.data[loop].uv),tuple(colors.data[loop].color),
+                attribute_loop_request(attribute_requests,key,coords,tuple(colors.data[loop].color),
                                        source_uv=source_uv)
-                if not same_uv(uv.data[loop].uv, source_uv) or tuple(colors.data[loop].color)!=_float32(source_color):
+                if not same_uv(coords, source_uv) or tuple(colors.data[loop].color)!=_float32(source_color):
                     corner_changed=True
-            elif not same_uv(uv.data[loop].uv, source_uv) or tuple(colors.data[loop].color) != _float32(source_color):
+            elif not same_uv(coords, source_uv) or tuple(colors.data[loop].color) != _float32(source_color):
                 raise ValueError('Edited UVs or colors are outside no-change BMD export')
     if attributes and (not auto or corner_changed):
         if auto and bmd.position_count_mode == 'triplet_groups':
@@ -511,6 +512,9 @@ def draw_preflight_result(layout, result):
 
 
 def scoped_meshes(context):
+    if context.scene.bmdbattle_export_scope == 'ACTIVE':
+        mesh = export_scope.active_bmd_mesh(context)
+        return [mesh] if mesh else []
     meshes = [obj for obj in export_scope.objects(context) if obj.type == 'MESH']
     return [obj for obj in meshes if has_source(obj)] or meshes
 
@@ -632,7 +636,7 @@ if bpy is not None:
 
         @classmethod
         def poll(cls, context):
-            obj=context.active_object
+            obj=export_scope.active_bmd_mesh(context)
             return context.mode=='OBJECT' and obj is not None and obj.type=='MESH' and bool(obj.get('bmd_source_path') or obj.get('bmd_armature'))
 
         def invoke(self, context, _event):
@@ -643,7 +647,7 @@ if bpy is not None:
             self.layout.label(text='Check current edits only; no file is created.')
 
         def execute(self, context):
-            result=preflight_bmd(context,context.active_object,self.export_mode,self.destination or None)
+            result=preflight_bmd(context,export_scope.active_bmd_mesh(context),self.export_mode,self.destination or None)
             def draw_popup(popup, _context):draw_preflight_result(popup.layout,result)
             context.window_manager.popup_menu(draw_popup,title='BMD re-export preflight',icon='CHECKMARK' if result['ok'] else 'ERROR')
             if not result['ok']:

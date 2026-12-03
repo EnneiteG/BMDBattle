@@ -7,7 +7,7 @@ from ..bmd.grouped_prefix import OwnedWord, source_bindings
 from ..bmd.rebuild import packed_position, require
 from ..bmd.writer import packed_xyz
 from . import corner_source, face_material, point_codes, s3_choice
-from .uv_values import same_uv
+from .uv_values import game_uv, same_uv
 from .vertex_delete import _edges, _f32, _keys
 from ..bmd.joint_records import serialize_edits
 
@@ -77,7 +77,7 @@ def build(obj, bmd, document, expected, attribute_request, pivots, groups):
                 and mesh.materials[material].get('bmd_texture_name') == expected.material_textures[material],
                 f'face {face} changes native material or texture association')
         original = tuple(expected.vertex_sources[i] for i in expected.faces[hint])
-        samples = tuple((tuple(uv.data[l].uv), tuple(rgb.data[l].color)) for l in tri.loops)
+        samples = tuple((game_uv(uv, l), tuple(rgb.data[l].color)) for l in tri.loops)
         old_samples = tuple(zip(expected.face_uvs[hint], expected.face_colors[hint], strict=True))
         for i, v in enumerate(vertices):
             if v in tokens:

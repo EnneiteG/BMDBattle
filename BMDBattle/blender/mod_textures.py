@@ -153,13 +153,6 @@ class TexturePlan:
         self.add(name, data)
         return name[:-4] + '.bmp', [Triangle(*map(tuple, zip(*row))) for _, row in mapped]
 
-    @staticmethod
-    def uv(uv, index):
-        if uv is None:
-            return (0.0, 0.0)
-        u, v = uv.data[index].uv
-        return (u, 1.0 - v) if uv.name != 'BMD_UV' else (u, v)
-
 
 def rewrite_native(model, by_reference, data):
     """Change only the external name in the native packet headers."""

@@ -9,7 +9,7 @@ from ..bmd.rebuild import (MixedWordNeedsBinding, PacketEdit, ScratchReadConflic
 from ..bmd.writer import packed_xyz
 from ..bmd import grouped_rebuild, rebuild as raw_rebuild
 from .vertex_delete import _edges, _keys, _f32
-from .uv_values import same_uv
+from .uv_values import game_uv, same_uv
 from .repeated_records import check_points, movement
 from . import corner_source, face_material, point_codes, s3_choice
 from .isolated_copy import IsolatedCopy
@@ -708,7 +708,7 @@ def prepare_export(obj, bmd, document, expected, attribute_loop_request, *, pivo
                         'explicit BMD material differs from the physical packet texture')
         for v in vertices:
             used[v].add(owner)
-        raw_uv = tuple(tuple(uv.data[loop].uv) for loop in tri.loops)
+        raw_uv = tuple(game_uv(uv, loop) for loop in tri.loops)
         raw_color = tuple(tuple(colors.data[loop].color) for loop in tri.loops)
         perimeter = ()
         if not ordinal and bmd.submeshes[owner].texture == expected.material_textures[material]:

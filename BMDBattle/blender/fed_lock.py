@@ -6,6 +6,8 @@ from ..bmd import fed_lock as j4
 from ..bmd.fed_lock import require
 from ..bmd.geometry import build_mesh_data
 from ..bmd.parser import BMDFile
+from .uv_values import BLENDER_UVS, SOURCE_V, game_uv
+from .model_axes import world_to_game
 
 try:
     import bpy
@@ -57,11 +59,17 @@ def inspect(context, obj, bmd, *, edited):
     source = j4.LockSource(bmd)
     expected = build_mesh_data(bmd)
     mesh = obj.data
-    require(not (obj.parent or obj.modifiers or obj.constraints or obj.animation_data
+    root = obj.get('bmd_model_root')
+    require(obj.parent == root and (root is None or (
+                root.type == 'EMPTY' and not (root.parent or root.constraints or root.animation_data))),
+            'J4: keep the original model parent')
+    require(not (obj.modifiers or obj.constraints or obj.animation_data
                  or obj.get('bmd_armature') or mesh.shape_keys or mesh.animation_data),
-            'J4: use a static mesh without parents, modifiers, constraints, animation or shape keys')
+            'J4: use a static mesh without modifiers, constraints, animation or shape keys')
     context.view_layer.update()
-    require(all(m == Matrix.Identity(4) for m in (obj.matrix_basis, obj.matrix_parent_inverse, obj.matrix_world)),
+    basis = world_to_game().transposed() if root else Matrix.Identity(4)
+    require(all(m == Matrix.Identity(4) for m in (obj.matrix_basis, obj.matrix_parent_inverse))
+            and all(abs(obj.matrix_world[i][j] - basis[i][j]) < 1e-7 for i in range(4) for j in range(4)),
             'J4: object transforms must stay at identity')
     require(not mesh.has_custom_normals and not any(p.use_smooth for p in mesh.polygons),
             'J4: custom normals or smooth shading are unsupported')
@@ -84,7 +92,7 @@ def inspect(context, obj, bmd, *, edited):
             _keys(mesh, (name,), domain)
     extra = {a.name for a in mesh.attributes if not a.is_internal} - {
         *POINTS, *FACES, POINT_ID, FACE_ID, *(a.name for a in code_layers),
-        'position', 'material_index', 'sharp_face', 'BMD_UV', 'BMD_Color',
+        'position', 'material_index', 'sharp_face', 'BMD_UV', 'BMD_Color', SOURCE_V,
     }
     require(len(mesh.uv_layers) == 1 and not extra, f'J4: unexpected authored attributes {sorted(extra)}')
     point_keys = _keys(mesh, POINTS, 'POINT')
@@ -136,7 +144,7 @@ def inspect(context, obj, bmd, *, edited):
         require(polygon.loop_total == 3, 'J4: only the four traced triangles may replace the lock quad')
         require(key not in observed, 'J4: duplicated face provenance')
         observed[key] = polygon.index
-        row = tuple((point_keys[mesh.loops[i].vertex_index], _f32(uv.data[i].uv), _f32(colors.data[i].color))
+        row = tuple((point_keys[mesh.loops[i].vertex_index], _f32(game_uv(uv, i)), _f32(colors.data[i].color))
                     for i in polygon.loop_indices)
         if edited and key[:2] == (j4.OWNER, -1):
             radial, a, b = _rotate(row, CENTER)
@@ -205,6 +213,8 @@ def subdivide(context, *, accept_bounded_uv):
         faces = [bm.faces[i] for i in indices]
         diagonal, = set(faces[0].edges) & set(faces[1].edges)
         uv = bm.loops.layers.uv['BMD_UV']
+        bottom_left = mesh.get(BLENDER_UVS)
+        source_v = bm.loops.layers.float.get(SOURCE_V)
         color = bm.loops.layers.float_color['BMD_Color']
         owner, position = (bm.verts.layers.int[n] for n in POINTS)
         provenance = [bm.faces.layers.int[n] for n in FACES]
@@ -223,7 +233,10 @@ def subdivide(context, *, accept_bounded_uv):
                 face[layer] = item
             face.material_index = material
             for loop, (raw_uv, rgba) in zip(face.loops, (source.corners[a], source.corners[b], (cu, cc))):
-                loop[uv].uv = struct.unpack('<2f', raw_uv)
+                u, v = struct.unpack('<2f', raw_uv)
+                loop[uv].uv = (u, 1.0 - v) if bottom_left else (u, v)
+                if source_v is not None:
+                    loop[source_v] = v
                 loop[color][:] = _display_color(rgba)
         bm.normal_update()
         bm.to_mesh(mesh)

@@ -3,6 +3,7 @@ import re
 import struct
 
 from ..bmd.vertex_delete import prepare_deletion, require
+from .uv_values import game_uv
 
 
 def _f32(values):
@@ -64,7 +65,7 @@ def prepare_export(obj, bmd, document, expected):
                      or re.sub(r'\.\d{3}$', '', slot.name) == expected.material_names[material]),
                 'surviving texture association changed')
         for loop, i in zip(poly.loop_indices, order):
-            require(_f32(uv.data[loop].uv) == _f32(uvs[i]) and _f32(colors.data[loop].color) == _f32(rgba[i]),
+            require(_f32(game_uv(uv, loop)) == _f32(uvs[i]) and _f32(colors.data[loop].color) == _f32(rgba[i]),
                     'surviving UV or color changed')
     old_edges = _edges(row[0] for row in original_faces.values())
     surviving_edges = _edges(original_faces[key][0] for key in wanted)

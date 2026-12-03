@@ -18,6 +18,7 @@ from ..bmd.topology import analyze_topology, _bounds_overlap, _face_bounds, _tri
 from ..bmd.writer import packed_xyz
 from ..cad.pose import rest_transforms
 from .articulation import bone_name
+from .uv_values import game_uv
 from .authored_articulated import _grid, _rig
 
 
@@ -172,7 +173,7 @@ def read_scene(obj, bmd, expected, groups, attribute_loop_request, *, movable=Fa
         need(material and isinstance(material.get("bmd_texture_name"), str), "unbound texture")
         request = {}
         for loop in tri.loops:
-            attribute_loop_request(request, loop, tuple(uv.data[loop].uv), tuple(colors.data[loop].color))
+            attribute_loop_request(request, loop, game_uv(uv, loop), tuple(colors.data[loop].color))
         surface.append((material["bmd_texture_name"], cycle(tuple(
             (tokens[v], request[loop]["uv"], request[loop]["rgb"])
             for v, loop in zip(tri.vertices, tri.loops, strict=True)))))

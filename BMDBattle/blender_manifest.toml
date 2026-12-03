@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "bmdbattle"
-version = "0.6.45"
+version = "0.6.48"
 name = "BMDBattle"
 tagline = "Create, import and edit Jedi Power Battles BMD models"
 maintainer = "EnneiteG"

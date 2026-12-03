@@ -4,6 +4,8 @@ import math
 
 from ..bmd import authored_static
 from ..bmd.rebuild import Triangle
+from .uv_values import game_uv
+from .model_axes import world_to_game
 
 
 def build(obj, attribute_loop_request, *, origin=None, texture_plan=None):
@@ -31,7 +33,7 @@ def build(obj, attribute_loop_request, *, origin=None, texture_plan=None):
 
     # Fresh models use scene coordinates, including the authored object transform.
     # On a reimport, outer scene placement remains separate from BMD coordinates.
-    matrix = obj.matrix_world if origin is None else None
+    matrix = world_to_game() @ obj.matrix_world if origin is None else None
     points, quantization = [], []
     for vertex in mesh.vertices:
         coord = matrix @ vertex.co if matrix is not None else vertex.co
@@ -58,8 +60,7 @@ def build(obj, attribute_loop_request, *, origin=None, texture_plan=None):
                 continue
             rgba = (tuple(colors.data[point if colors.domain == 'POINT' else loop].color)
                     if colors is not None else diffuse)
-            coords = (texture_plan.uv(uv, loop) if texture_plan is not None
-                      else tuple(uv.data[loop].uv) if uv is not None else (0.0, 0.0))
+            coords = game_uv(uv, loop, flip_other_layers=texture_plan is not None)
             attribute_loop_request(requests, loop, coords, rgba)
         rows = [requests[loop] for loop in tri.loops]
         triangles.append(Triangle(tuple(tri.vertices), tuple(r['uv'] for r in rows),

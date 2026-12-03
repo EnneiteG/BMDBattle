@@ -74,6 +74,10 @@ if bpy is not None:
             try:
                 objects=[o for o in export_scope.objects(context)
                          if not any(k in o for k in ('pwr_source', 'pwr_index', 'pwr_preview'))]
+                # The automatic BMD display parent is required even in Active Object scope.
+                roots = [o.parent for o in objects if o.type == 'MESH' and o.parent
+                         and o.parent == o.get('bmd_model_root')]
+                objects = list(dict.fromkeys([*objects, *roots]))
                 check_selection(objects)
                 def write(path):
                     return export_fbx_bin.save_single(self, context.scene, context.evaluated_depsgraph_get(),

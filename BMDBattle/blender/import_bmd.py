@@ -14,6 +14,8 @@ except ImportError:  # Allows importing this package outside Blender for tests/b
 from ..bmd.geometry import build_mesh_data
 from ..bmd.parser import BMDFile
 from . import command_inspection, repeated_records
+from .uv_values import create_uv_layer
+from .model_axes import create_model_root
 
 
 def create_mesh_object(context, name, mesh_data):
@@ -58,10 +60,7 @@ def create_mesh_object(context, name, mesh_data):
         polygon.material_index = material_index
 
     if mesh_data.face_uvs:
-        uv_layer = mesh.uv_layers.new(name="BMD_UV")
-        for polygon, face_uvs in zip(mesh.polygons, mesh_data.face_uvs):
-            for loop_index, uv in zip(polygon.loop_indices, face_uvs):
-                uv_layer.data[loop_index].uv = uv
+        create_uv_layer(mesh, mesh_data.face_uvs)
 
     context.view_layer.objects.active = obj
     obj.select_set(True)
@@ -124,6 +123,11 @@ def import_bmd(context, filepath: str, articulated=False, cad_filepath='',
                           global_id, cad_block, table_hashes)
         obj.select_set(True)
         context.view_layer.objects.active = obj
+    else:
+        root = create_model_root(context, obj.name)
+        obj.parent = root
+        obj['bmd_model_root'] = root
+        context.view_layer.update()
     return obj, warnings
 
 

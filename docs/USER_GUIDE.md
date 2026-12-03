@@ -18,10 +18,16 @@ The sidebar follows Blender’s interface language (English or French).
    containing `res`. Set **Mod output folder** below it to a separate folder.
 2. Click **Import BMD**. It imports the mesh, pivots, armature if present,
    and any external textures it can resolve.
+   From 0.6.47, game up (Y) points up in Blender (Z) for every new import.
+   The model's parent carries the rotation; you don't need to apply it to the
+   mesh before exporting.
 3. Edit the shape, materials or texture placement (UVs) directly on the
-   imported mesh.
+   imported mesh. On models imported with 0.6.46 or later, paint on the
+   image under the UV islands: their orientation matches the textured model.
+   Meshes imported with earlier versions keep their original UV orientation.
 4. Return to Object Mode. Under **BMD**, choose **Export BMD to mod** to write
-   the active mesh and its textures. **Save BMD separately…** opens a file
+   the active mesh and its textures. If the model parent is active, also select
+   its mesh: only the mesh is exported. **Save BMD separately…** opens a file
    picker if you only need the BMD.
 
 ## Create a model from scratch

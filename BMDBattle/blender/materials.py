@@ -46,14 +46,9 @@ def create_game_material(record):
         return n.outputs[0]
     uv = node('ShaderNodeUVMap', 'Original BMD UV', -1050, 400)
     uv.uv_map = 'BMD_UV'
-    mapping = node('ShaderNodeMapping', 'D3D top-left UV to Blender image', -950, 650)
-    mapping.vector_type = 'POINT'
-    mapping.inputs['Location'].default_value = (0, 1, 0)
-    mapping.inputs['Scale'].default_value = (1, -1, 1)
-    links.new(uv.outputs['UV'], mapping.inputs['Vector'])
     texture = node('ShaderNodeTexImage', 'Original packed texture (UNorm)', -800, 400)
     texture.image, texture.interpolation, texture.extension = image, 'Linear', 'REPEAT'
-    links.new(mapping.outputs['Vector'], texture.inputs['Vector'])
+    links.new(uv.outputs['UV'], texture.inputs['Vector'])
     color = node('ShaderNodeVertexColor', 'Original BMD Color', -1050, 0)
     color.layer_name = 'BMD_Color'
     separate = node('ShaderNodeSeparateColor', 'Interpolated RGB', -800, 0)

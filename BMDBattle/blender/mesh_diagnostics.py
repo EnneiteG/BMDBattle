@@ -84,6 +84,7 @@ def _native_grid(obj, bmd, rig):
 
 def _grid_positions(obj):
     from mathutils import Matrix
+    from .model_axes import world_to_game
 
     rig = obj.get('bmd_armature')
     path = obj.get('bmd_source_path') or (rig.get('bmd_source_path') if rig else None)
@@ -99,9 +100,7 @@ def _grid_positions(obj):
     elif export_bmd.has_source(obj):
         raise ValueError('Provenance BMD incomplète.')
     else:
-        matrix = obj.matrix_world
-        if any(m.type == 'ARMATURE' for m in obj.modifiers):
-            matrix = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))) @ matrix
+        matrix = world_to_game() @ obj.matrix_world
     coords = [matrix @ v.co for v in obj.data.vertices]
     return coords, [_snap(p) for p in coords], 'grille auteur'
 

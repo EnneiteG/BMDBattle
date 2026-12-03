@@ -8,6 +8,8 @@ import bpy
 from ..bmd.authored_static import AuthoredBMD
 from ..bmd.parser import BMDFile
 from . import export_bmd, mod_project
+from .export_scope import active_bmd_mesh
+from .uv_values import BLENDER_UVS
 from .mod_textures import TexturePlan, rewrite_native, selected_image, texture_resource
 
 
@@ -75,8 +77,7 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return (context.mode == 'OBJECT' and context.active_object is not None
-                and context.active_object.type == 'MESH')
+        return context.mode == 'OBJECT' and active_bmd_mesh(context) is not None
 
     def invoke(self, context, _event):
         return context.window_manager.invoke_props_dialog(self, width=500)
@@ -94,13 +95,14 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
 
     @staticmethod
     def suggested(context):
-        return Path(context.active_object.get('bmd_source_path', '')).name
+        obj = active_bmd_mesh(context)
+        return Path(obj.get('bmd_source_path', '')).name if obj else ''
 
     def execute(self, context):
         try:
             root = mod_project.mod_root(context)
             filename = mod_project.target_filename(context.scene.bmdbattle_mod_target or self.suggested(context))
-            _, data, textures = build_payload(context, context.active_object, filename)
+            _, data, textures = build_payload(context, active_bmd_mesh(context), filename)
             dest = publish(root, filename, data, textures)
         except (OSError, RuntimeError, ValueError, struct.error) as error:
             self.report({'ERROR'}, str(error))
@@ -173,12 +175,15 @@ class BMDBATTLE_OT_preview_mod_image(bpy.types.Operator):
             uv = nodes.new('ShaderNodeUVMap')
             uv.uv_map = 'BMD_UV'
             uv.location = (-850, 300)
-            mapping = nodes.new('ShaderNodeMapping')
-            mapping.inputs['Location'].default_value = (0, 1, 0)
-            mapping.inputs['Scale'].default_value = (1, -1, 1)
-            mapping.location = (-625, 300)
-            links.new(uv.outputs['UV'], mapping.inputs['Vector'])
-            links.new(mapping.outputs['Vector'], texture.inputs['Vector'])
+            vector = uv.outputs['UV']
+            if not context.object.data.get(BLENDER_UVS):
+                mapping = nodes.new('ShaderNodeMapping')
+                mapping.inputs['Location'].default_value = (0, 1, 0)
+                mapping.inputs['Scale'].default_value = (1, -1, 1)
+                mapping.location = (-625, 300)
+                links.new(vector, mapping.inputs['Vector'])
+                vector = mapping.outputs['Vector']
+            links.new(vector, texture.inputs['Vector'])
         return {'FINISHED'}
 
 

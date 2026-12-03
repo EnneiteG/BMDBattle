@@ -55,18 +55,18 @@ if bpy is not None:
         if folder.is_dir() and data.face_uvs:
             from ..bmd.materials import resolve_textures
             from .materials import create_game_material
+            from .uv_values import create_uv_layer
             try:
                 textures = resolve_textures(data, folder)
             except ValueError:
                 return mesh  # Keep a geometry preview for incomplete asset folders.
             for record in textures:
                 mesh.materials.append(create_game_material(record))
-            uv = mesh.uv_layers.new(name='BMD_UV')
+            create_uv_layer(mesh, data.face_uvs)
             colors = mesh.color_attributes.new(name='BMD_Color', type='FLOAT_COLOR', domain='CORNER')
             for i, poly in enumerate(mesh.polygons):
                 poly.material_index = data.face_material_indices[i]
                 for j, loop in enumerate(poly.loop_indices):
-                    uv.data[loop].uv = data.face_uvs[i][j]
                     if data.face_colors:
                         colors.data[loop].color = data.face_colors[i][j]
         return mesh

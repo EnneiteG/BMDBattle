@@ -7,6 +7,8 @@ from ..bmd.rebuild import Triangle
 from .articulation import bone_name
 from .bone_basis import SCHEMA as BASIS_SCHEMA, rest_basis
 from .reference_armature import SCHEMA
+from .uv_values import game_uv
+from .model_axes import world_to_game
 
 
 # The shared Jedi humanoid channel roles, not per-file bone table ordinals.
@@ -111,9 +113,9 @@ def build(obj, attribute_loop_request, *, bmd=None, origin=None, texture_plan=No
         raise ValueError('Select the mesh linked to the armature before exporting')
     rig = _rig(obj)
     if origin is None and rig.get(SCHEMA) != 1:
-        world_to_game = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
-        bone_matrix = world_to_game @ rig.matrix_world
-        mesh_matrix = world_to_game @ obj.matrix_world
+        basis = world_to_game()
+        bone_matrix = basis @ rig.matrix_world
+        mesh_matrix = basis @ obj.matrix_world
     else:
         if origin is not None and (rig != obj.get('bmd_armature')
                                    or rig.get('bmd_source_sha256') != origin.source_sha256):
@@ -169,8 +171,7 @@ def build(obj, attribute_loop_request, *, bmd=None, origin=None, texture_plan=No
                 continue
             rgba = (tuple(colors.data[point if colors.domain == 'POINT' else loop].color)
                     if colors is not None else diffuse)
-            coords = (texture_plan.uv(uv, loop) if texture_plan is not None
-                      else tuple(uv.data[loop].uv) if uv is not None else (0.0, 0.0))
+            coords = game_uv(uv, loop, flip_other_layers=texture_plan is not None)
             attribute_loop_request(requests, loop, coords, rgba)
         rows = [requests[loop] for loop in tri.loops]
         triangles.append(Triangle(tuple(tri.vertices), tuple(r['uv'] for r in rows),

@@ -21,10 +21,17 @@ Le [README](../README.fr.md) explique comment produire le ZIP depuis les sources
    dossier distinct où seront écrits les fichiers du mod.
 2. Cliquer **Importer BMD**. La structure présente, ses pivots et son armature
    sont importés automatiquement ; les textures externes disponibles sont lues.
+   Depuis la version 0.6.47, le haut du jeu (Y) correspond au haut de Blender (Z)
+   pour tous les nouveaux imports. La rotation est portée par le parent du modèle ;
+   il n’est pas nécessaire de l’appliquer au maillage avant l’export.
 3. Modifier la forme du modèle, ses matériaux ou le placement de ses textures
-   (UV) directement sur le maillage importé.
+   (UV) directement sur le maillage importé. Depuis la version 0.6.46, peindre
+   sur l’image sous les îlots UV : ils sont orientés comme la texture sur le
+   modèle. Les maillages importés avec une ancienne version gardent leur orientation.
 4. Revenir en mode Objet. Dans **BMD**, cliquer sur **Exporter le BMD vers le mod**
-   pour exporter le maillage actif et ses textures. **Enregistrer le BMD
+   pour exporter le maillage actif et ses textures. Si le parent du modèle est
+   actif, sélectionner aussi son maillage : seul le maillage est exporté.
+   **Enregistrer le BMD
    séparément…** ouvre un sélecteur pour exporter le BMD seul ailleurs.
 
 ## Créer depuis une scène vide

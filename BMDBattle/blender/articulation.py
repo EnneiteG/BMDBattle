@@ -6,13 +6,13 @@ See docs/BLENDER_ARTICULATION.md. No runtime process access is used by the addon
 """
 import hashlib
 import json
-import math
 from pathlib import Path
 
 from ..bmd.parser import BMDFile
 from ..cad.parser import CADFile, HuffmanTables
 from ..cad.pose import decode_pose, node_angles, node_transforms, rotation
 from .bone_basis import ORIENTED, REST_AXES, SCHEMA, is_joint, matrix_values, orient_edit_bones, pose_bases, pose_quaternion
+from .model_axes import create_model_root
 
 
 def bone_name(index, node):
@@ -33,11 +33,7 @@ def create_armature(context, name, bmd, rest):
     import bpy
     from mathutils import Vector
 
-    root = bpy.data.objects.new(f'{name}_Model', None)
-    context.collection.objects.link(root)
-    root.empty_display_type, root.empty_display_size = 'PLAIN_AXES', 0.15
-    root.rotation_euler.x = math.pi / 2  # [x,y,z] game -> [x,-z,y] Blender.
-    root['bmd_coordinate_system'] = 'Y-up game /511; model root converts to Blender Z-up'
+    root = create_model_root(context, name)
     armature = bpy.data.armatures.new(f'{name}_Hierarchy')
     rig = bpy.data.objects.new(f'{name}_Rig', armature)
     context.collection.objects.link(rig)

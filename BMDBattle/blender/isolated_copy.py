@@ -8,6 +8,7 @@ from ..bmd.parser import BMDFile
 from ..bmd.rebuild import _packet, require
 from ..bmd.writer import packed_xyz
 from .vertex_delete import _edges, _f32, _keys
+from .uv_values import game_uv
 
 
 def translation_interval(origin, target):
@@ -77,7 +78,7 @@ class IsolatedCopy:
     def match_faces(mesh, expected, marks, base, extra):
         face_marks = mesh.attributes['bmd_source_face'].data
         keys = _keys(mesh, mesh.polygons, 'FACE', ('bmd_submesh','bmd_face','bmd_triangle'))
-        uv = mesh.uv_layers['BMD_UV'].data
+        uv = mesh.uv_layers['BMD_UV']
         color = mesh.color_attributes['BMD_Color'].data
         remaining = set(range(len(expected.faces)))
         added = None
@@ -92,7 +93,7 @@ class IsolatedCopy:
                     'isolated copy source orientation changed')
             for k, loop in zip(corners, poly.loop_indices):
                 j = source.index(k)
-                require(_f32(uv[loop].uv) == _f32(expected.face_uvs[f][j])
+                require(_f32(game_uv(uv, loop)) == _f32(expected.face_uvs[f][j])
                         and _f32(color[loop].color) == _f32(expected.face_colors[f][j]),
                         'isolated copy source corner attributes changed')
             if all(v == base[k] for v,k in zip(poly.vertices, corners)):
