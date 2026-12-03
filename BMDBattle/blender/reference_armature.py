@@ -54,8 +54,8 @@ except ImportError:
 if bpy is not None:
     class BMDBATTLE_OT_reference_armature(bpy.types.Operator, ImportHelper):
         bl_idname = 'bmdbattle.reference_armature'
-        bl_label = 'Créer une armature depuis un modèle de référence…'
-        bl_description = LIMITATION
+        bl_label = 'Create armature from reference BMD…'
+        bl_description = 'Read the hierarchy and pivots from a BMD without copying its geometry'
         bl_options = {'REGISTER', 'UNDO'}
         filename_ext = '.bmd'
         filter_glob: bpy.props.StringProperty(default='*.bmd', options={'HIDDEN'})
@@ -70,14 +70,13 @@ if bpy is not None:
             except (OSError, ValueError, RecursionError) as error:
                 self.report({'ERROR'}, str(error))
                 return {'CANCELLED'}
-            self.report({'INFO'}, LIMITATION)
+            self.report({'INFO'}, 'Created a reference armature without copying geometry.')
             return {'FINISHED'}
 
     class BMDBATTLE_OT_prepare_reference_mesh(bpy.types.Operator):
         bl_idname = 'bmdbattle.prepare_reference_mesh'
-        bl_label = 'Préparer le maillage pour l’armature de référence'
-        bl_description = ('Sélectionner un maillage neuf et son armature de référence. '
-                          'Crée les groupes, sans attribuer de poids.')
+        bl_label = 'Bind mesh to reference armature'
+        bl_description = 'Select a new mesh and its reference armature. Create groups without assigning weights'
         bl_options = {'REGISTER', 'UNDO'}
 
         @classmethod
@@ -88,14 +87,14 @@ if bpy is not None:
             mesh, rig = selected_pair(context)
             if (mesh.modifiers or mesh.data.shape_keys or mesh.get('bmd_source_path')
                     or (mesh.parent and mesh.parent.type == 'ARMATURE')):
-                self.report({'ERROR'}, 'Choisir un maillage neuf, sans armature existante, modificateur ou clé de forme.')
+                self.report({'ERROR'}, 'Choose a new mesh without an existing rig, modifiers or shape keys.')
                 return {'CANCELLED'}
             modifier = mesh.modifiers.new('BMD Reference', 'ARMATURE')
             modifier.object = rig
             for bone in rig.data.bones:
                 if mesh.vertex_groups.get(bone.name) is None:
                     mesh.vertex_groups.new(name=bone.name)
-            self.report({'INFO'}, 'Groupes créés. Attribuer à chaque sommet un seul os, avec un poids de 1.')
+            self.report({'INFO'}, 'Groups created. Assign each vertex to one bone with weight 1.')
             return {'FINISHED'}
 
 

@@ -10,26 +10,29 @@ BMDBattle by **EnneiteG** reads and writes BMD models for the remaster of
 In Blender’s preferences, choose **Install from Disk** and select the ZIP
 without extracting it. Open the **BMDBattle** tab in the 3D Viewport sidebar
 (**N**). To build the ZIP yourself, see the [README](../README.md).
+The sidebar follows Blender’s interface language (English or French).
 
 ## Edit an existing BMD
 
-1. Set the game directory (**Dossier du jeu (lecture)**) in the extension
-   preferences so BMDBattle can find the game’s resources.
-2. Click **Importer BMD**. It imports the mesh, pivots, armature if present,
+1. At the top of the sidebar, set **Game installation folder** to the folder
+   containing `res`. Set **Mod output folder** below it to a separate folder.
+2. Click **Import BMD**. It imports the mesh, pivots, armature if present,
    and any external textures it can resolve.
 3. Edit the shape, materials or texture placement (UVs) directly on the
    imported mesh.
-4. Return to Object Mode. Choose **Export BMD** to save the model, or
-   **Exporter le dossier de mod** to include the textures your mod needs.
+4. Return to Object Mode. Under **BMD**, choose **Export BMD to mod** to write
+   the active mesh and its textures. **Save BMD separately…** opens a file
+   picker if you only need the BMD.
 
 ## Create a model from scratch
 
 - **Static object:** create a mesh with faces, UVs and a single assigned
   material. If you supply its image, a new static model needs no game directory.
-- **Humanoid:** choose **Créer une armature humanoïde**, adjust the pivots,
-  then use **Préparer le maillage sélectionné** on your mesh. This creates
-  vertex groups; you assign the vertices. Give each vertex one bone at weight 1.
-- **Vehicle or other non-humanoid:** use **Créer une armature depuis un modèle de référence…**
+- **Humanoid:** under **Armatures**, choose **Create humanoid armature** and
+  adjust the pivots. Select the rig, then the mesh (active object), and click
+  **Bind selected mesh to armature**. This adds an Armature modifier and vertex
+  groups; assign each vertex to one bone at weight 1.
+- **Vehicle or other non-humanoid:** use **Create armature from reference BMD…**
   to take the hierarchy, pivots and bone roles from a reference BMD. Build
   your own geometry around that rig. This does not copy the donor’s bodywork,
   collision geometry or all its rendering commands.
@@ -40,11 +43,13 @@ example, `obi_wan.bmd`); your Blender object can have a different name.
 
 ## Textures and mod folders
 
-1. In the material properties, choose **Image BMD**, assign the material to
+1. In the material properties, choose **BMD image**, assign the material to
    the faces, and lay out the UVs. The full Blender shader graph is not exported.
 2. Choose an empty mod folder outside the game installation. Its parent
-   directory must already exist. For **BMD cible**, enter a filename, not a path.
-3. Click **Exporter le dossier de mod**. For a character with a custom image,
+   directory must already exist. **BMD filename** is the name to write into
+   `res/MODEL/` and replace in the game. Leave it blank on an imported model
+   to use its original filename.
+3. Click **Export BMD to mod**. For a character with a custom image,
    the result looks like this:
 
    ```text
@@ -57,6 +62,12 @@ example, `obi_wan.bmd`); your Blender object can have a different name.
 The BMD stores the texture name; the image stays in a separate file. The
 extension places new images in `res/MODEL/tga/`. If the model reuses a texture
 already in the game, you don’t need to copy it.
+
+The **FBX** and **.pwr** sections export to the same mod folder. For a level
+FBX, enter its name (for example `fed`) to write `res/level/jpx/fed/fed.fbx`.
+For power-ups, select the imported PWR level or its markers to write the
+original filename under `res/level/powerups/`. You can add several distinct
+files to one mod; existing files are not overwritten.
 
 ## Install your mod
 

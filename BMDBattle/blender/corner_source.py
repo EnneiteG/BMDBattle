@@ -219,6 +219,7 @@ if bpy is not None:
 
 
 def draw(layout, context):
+    from .translations import text
     if not BMDBATTLE_OT_corner_source.poll(context):
         return
     obj = context.active_object
@@ -229,7 +230,7 @@ def draw(layout, context):
         try:
             _, _, address = _json(obj, PIN)
             packet, command, slot = map(int, address)
-            box.label(text=f'Pinned: packet {packet}, command {command}, lane {slot}')
+            box.label(text=text('Pinned: packet {packet}, command {command}, lane {slot}', packet=packet, command=command, slot=slot))
         except (ValueError, TypeError):
             box.label(text='Invalid pin — clear and pin again', icon='ERROR')
     if PIN in obj or CHOICES in obj:

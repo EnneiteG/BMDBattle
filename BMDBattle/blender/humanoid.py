@@ -34,12 +34,12 @@ PIVOTS = (
 
 class BMDBATTLE_OT_create_humanoid(bpy.types.Operator):
     bl_idname = 'bmdbattle.create_humanoid'
-    bl_label = 'Créer une armature humanoïde'
+    bl_label = 'Create humanoid armature'
     bl_options = {'REGISTER', 'UNDO'}
 
     size_factor: bpy.props.FloatProperty(
-        name='Échelle du gabarit', default=1.0, min=0.1, max=10.0,
-        description='1 = proportions natives ; les pivots restent éditables')
+        name='Template scale', default=1.0, min=0.1, max=10.0,
+        description='1 uses native proportions; pivots remain editable')
 
     @classmethod
     def poll(cls, context):
@@ -93,7 +93,8 @@ def existing_binding(obj):
 
 class BMDBATTLE_OT_prepare_humanoid_mesh(bpy.types.Operator):
     bl_idname = 'bmdbattle.prepare_humanoid_mesh'
-    bl_label = 'Préparer le maillage sélectionné'
+    bl_label = 'Bind selected mesh to armature'
+    bl_description = 'Select the rig and make the mesh active. Create vertex groups without assigning weights'
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -105,10 +106,10 @@ class BMDBATTLE_OT_prepare_humanoid_mesh(bpy.types.Operator):
         obj = context.active_object
         rigs = selected_rigs(context)
         if existing_binding(obj):
-            self.report({'ERROR'}, 'Ce maillage a déjà une liaison à une armature.')
+            self.report({'ERROR'}, 'This mesh is already bound to an armature.')
             return {'CANCELLED'}
         if len(rigs) != 1:
-            self.report({'ERROR'}, 'Sélectionner une armature et rendre le maillage actif.')
+            self.report({'ERROR'}, 'Select one armature and make the mesh active.')
             return {'CANCELLED'}
         rig = rigs[0]
         for bone in rig.data.bones:
@@ -119,13 +120,13 @@ class BMDBATTLE_OT_prepare_humanoid_mesh(bpy.types.Operator):
         modifier.use_bone_envelopes = False
         modifier.use_vertex_groups = True
         modifier.use_deform_preserve_volume = False
-        self.report({'INFO'}, 'Groupes prêts. Attribuer soi-même un poids de 1 à un os par sommet.')
+        self.report({'INFO'}, 'Groups created. Assign each vertex to one bone with weight 1.')
         return {'FINISHED'}
 
 
 class BMDBATTLE_OT_check_rigid_weights(bpy.types.Operator):
     bl_idname = 'bmdbattle.check_rigid_weights'
-    bl_label = 'Sélectionner les sommets aux poids incompatibles'
+    bl_label = 'Select vertices with incompatible weights'
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -158,7 +159,9 @@ class BMDBATTLE_OT_check_rigid_weights(bpy.types.Operator):
                 vertex.hide = False
         context.tool_settings.mesh_select_mode = (True, False, False)
         bpy.ops.object.mode_set(mode='EDIT')
-        self.report({'INFO'}, f'Sans os : {missing} ; plusieurs os : {multiple} ; poids inférieur à 1 : {partial}.')
+        from .translations import text
+        self.report({'INFO'}, text('Unbound: {missing}; multiple bones: {multiple}; weight below 1: {partial}.',
+                                   missing=missing, multiple=multiple, partial=partial))
         return {'FINISHED'}
 
 

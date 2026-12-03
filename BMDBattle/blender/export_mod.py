@@ -1,8 +1,7 @@
 """Publish one complete, manager-ready directory using the ordinary BMD writer."""
-from os import rename
 from pathlib import Path
 import struct
-from tempfile import TemporaryDirectory
+from bpy.app.translations import pgettext_iface as iface
 
 import bpy
 
@@ -52,13 +51,8 @@ def build_payload(context, obj, filename):
 
 
 def publish(root, filename, data, textures):
-    """Stage/verify all bytes, then publish one complete res tree.
-
-    Staging is on the same volume. Concurrent exporters cannot replace a
-    published non-empty res tree, and existing mods are never changed in place.
-    """
-    with TemporaryDirectory(prefix='.bmdbattle-', dir=root.parent) as stage:
-        ready = Path(stage) / 'res'
+    """Stage and verify the model and its images before adding them to the mod."""
+    with mod_project.staged_resources(root) as ready:
         model = ready / 'MODEL'
         model.mkdir(parents=True)
         if textures:
@@ -70,25 +64,13 @@ def publish(root, filename, data, textures):
             temporary.write_bytes(blob)
             if temporary.read_bytes() != blob:
                 raise OSError('Les données préparées ne correspondent pas aux données vérifiées.')
-        created_root = False
-        try:
-            root.mkdir()
-            created_root = True
-        except FileExistsError:
-            if root != root.resolve() or not root.is_dir() or any(root.iterdir()):
-                raise FileExistsError(f'Le dossier de mod n’est plus vide : {root}') from None
-        try:
-            rename(ready, root / 'res')
-        except OSError:
-            if created_root and not any(root.iterdir()):
-                root.rmdir()
-            raise
     return root / 'res' / 'MODEL' / filename
 
 
 class BMDBATTLE_OT_export_mod(bpy.types.Operator):
     bl_idname = 'bmdbattle.export_mod'
-    bl_label = 'Exporter le dossier de mod'
+    bl_label = 'Export BMD to mod'
+    bl_description = 'Write the active mesh and its textures to the mod output folder'
     bl_options = {'REGISTER'}
 
     @classmethod
@@ -106,9 +88,9 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
         if not context.scene.bmdbattle_mod_target:
             source = self.suggested(context)
             if source:
-                layout.label(text=f'Nom proposé : {source}')
-        layout.label(text='Le dossier de sortie doit être vide.')
-        layout.label(text='Les Actions Blender ne sont pas écrites dans le BMD.')
+                layout.label(text=iface('Suggested filename: {name}').format(name=source), translate=False)
+        layout.label(text='Existing mod files are not overwritten.')
+        layout.label(text='Blender Actions are not written to the BMD.')
 
     @staticmethod
     def suggested(context):
@@ -123,13 +105,14 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
         except (OSError, RuntimeError, ValueError, struct.error) as error:
             self.report({'ERROR'}, str(error))
             return {'CANCELLED'}
-        self.report({'INFO'}, f'Mod prêt à ajouter : {dest.name}, {len(textures)} image(s).')
+        self.report({'INFO'}, iface('Exported {name} and {count} image(s) to the mod.').format(
+            name=dest.name, count=len(textures)))
         return {'FINISHED'}
 
 
 class BMDBATTLE_PT_export_image(bpy.types.Panel):
     bl_idname = 'BMDBATTLE_PT_export_image'
-    bl_label = 'Image BMD'
+    bl_label = 'BMD image'
     bl_space_type = 'PROPERTIES'
     bl_region_type = 'WINDOW'
     bl_context = 'material'
@@ -144,20 +127,20 @@ class BMDBATTLE_PT_export_image(bpy.types.Panel):
         layout.template_ID(material, 'bmdbattle_image', open='image.open', new='image.new')
         if material.bmdbattle_image is not None:
             layout.operator('bmdbattle.preview_mod_image')
-        layout.label(text='Image exportée avec les UV ; le graphe du shader reste dans Blender.')
+        layout.label(text='The image is exported with the UVs; the shader stays in Blender.')
         if material.bmdbattle_image is None:
             try:
                 image = selected_image(material)
             except ValueError:
-                layout.label(text='Choisir l’image à exporter parmi celles du matériau.', icon='INFO')
+                layout.label(text='Choose the material image to export.', icon='INFO')
             else:
                 if image is not None:
-                    layout.label(text=f'Image d’origine : {image.name}')
+                    layout.label(text=iface('Original image: {name}').format(name=image.name), translate=False)
 
 
 class BMDBATTLE_OT_preview_mod_image(bpy.types.Operator):
     bl_idname = 'bmdbattle.preview_mod_image'
-    bl_label = 'Afficher l’image BMD sur le matériau'
+    bl_label = 'Preview BMD image on material'
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -204,7 +187,7 @@ CLASSES = (BMDBATTLE_OT_export_mod, BMDBATTLE_OT_preview_mod_image, BMDBATTLE_PT
 
 def register():
     bpy.types.Material.bmdbattle_image = bpy.props.PointerProperty(
-        name='Image BMD', type=bpy.types.Image, description='Image à publier et référencer dans le BMD')
+        name='BMD image', type=bpy.types.Image, description='Image to export and reference in the BMD')
     for cls in CLASSES:
         bpy.utils.register_class(cls)
 

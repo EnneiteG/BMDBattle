@@ -22,10 +22,11 @@ great mods of your own.
 
 ## Getting started
 
-Download `bmdbattle-0.6.44.zip` from [Releases](https://github.com/EnneiteG/BMDBattle/releases).
+Use the installable ZIP from [Releases](https://github.com/EnneiteG/BMDBattle/releases)
+or build the current source below.
 In Blender, open **Preferences → Get Extensions**, choose **Install from
 Disk** from the menu, and select the extension ZIP. In the 3D Viewport, press
-**N**, open **BMDBattle**, and click **Importer BMD** to load your first model.
+**N**, open **BMDBattle**, and click **Import BMD** to load your first model.
 
 [User guide](docs/USER_GUIDE.md) · [Known limitations](docs/USER_GUIDE.md#known-limitations)
 

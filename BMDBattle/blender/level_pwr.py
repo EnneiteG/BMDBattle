@@ -187,6 +187,7 @@ if bpy is not None:
         bl_idname = 'bmdbattle.export_pwr'
         bl_label = 'Export edited power-up positions'
         filename_ext = '.pwr'
+        to_mod: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
         filter_glob: bpy.props.StringProperty(default='*.pwr', options={'HIDDEN'})
 
         @classmethod
@@ -196,6 +197,11 @@ if bpy is not None:
 
         def draw(self,context):
             self.layout.prop(context.scene,'bmdbattle_export_scope',text='Export')
+
+        def invoke(self, context, event):
+            if self.to_mod:
+                return context.window_manager.invoke_props_dialog(self)
+            return ExportHelper.invoke(self, context, event)
 
         def execute(self, context):
             try:
@@ -223,6 +229,15 @@ if bpy is not None:
                 if None in positions:
                     raise ValueError('Missing marker; move existing empties only')
                 result = encode(data, positions, root['pwr_scale'])
+                if self.to_mod:
+                    from . import mod_project
+                    source = Path(root['pwr_source'])
+                    name = mod_project.game_basename(source.stem) + '.pwr'
+                    with mod_project.staged_resources(mod_project.mod_root(context)) as res:
+                        folder = res / 'level' / 'powerups'
+                        folder.mkdir(parents=True)
+                        (folder / name).write_bytes(result)
+                    return {'FINISHED'}
                 out = Path(bpy.path.abspath(self.filepath)).resolve()
                 if out.suffix.lower() != '.pwr' or any(p.lower() in {
                         'elements du jeu', 'elements renderdoc', 'bmd_samples', 'retours'} for p in out.parts):

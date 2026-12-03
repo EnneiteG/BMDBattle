@@ -4,6 +4,7 @@ import json
 from ..bmd.repeated_records import locked_point_message, point_locks, snapshot
 from ..bmd.rebuild import zero_s3_repeated_triangle
 from .vertex_delete import _f32
+from .translations import text
 
 
 PROPERTY = 'bmd_repeated_records'
@@ -88,7 +89,7 @@ def create_operator(bpy):
                 return
             layout.label(text='Source data only — no polygon is created for repeated halves.')
             layout.label(text='UV/RGB patches on visible corners also affect their shared physical slots.')
-            layout.prop(self, 'record_number', text=f'Record (1–{len(rows)})')
+            layout.prop(self, 'record_number', text=text('Record (1–{last})', last=len(rows)))
             layout.label(text=f'Packet {r["packet"]} ({r["packet_name"]}), command {r["command"]}; '
                               f'repeated halves: {", ".join(map(str, r["halves"]))}')
             layout.label(text=f'Texture: {r["texture"] or "(none)"}')

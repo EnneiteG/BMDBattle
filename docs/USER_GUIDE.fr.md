@@ -10,28 +10,33 @@ Remaster*. Le format n'est pas le BMD J3D2 des jeux Nintendo.
 Dans les préférences de Blender, choisir
 **Installer depuis le disque**, puis son ZIP sans le décompresser.
 Ouvrir le panneau **N → BMDBattle**.
+Le panneau suit la langue de l’interface de Blender (français ou anglais).
 
 Le [README](../README.fr.md) explique comment produire le ZIP depuis les sources.
 
 ## Modifier un BMD existant
 
-1. Renseigner le **Dossier du jeu (lecture)** dans les préférences pour retrouver
-   les ressources. Garder les originaux disponibles.
+1. En haut du panneau, choisir le **Dossier d’installation du jeu** : celui qui
+   contient `res`. Le champ suivant, **Dossier de sortie du mod**, désigne un
+   dossier distinct où seront écrits les fichiers du mod.
 2. Cliquer **Importer BMD**. La structure présente, ses pivots et son armature
    sont importés automatiquement ; les textures externes disponibles sont lues.
 3. Modifier la forme du modèle, ses matériaux ou le placement de ses textures
    (UV) directement sur le maillage importé.
-4. Revenir en mode Objet. Choisir **Export BMD** pour enregistrer le modèle,
-   ou **Exporter le dossier de mod** pour inclure aussi les textures nécessaires.
+4. Revenir en mode Objet. Dans **BMD**, cliquer sur **Exporter le BMD vers le mod**
+   pour exporter le maillage actif et ses textures. **Enregistrer le BMD
+   séparément…** ouvre un sélecteur pour exporter le BMD seul ailleurs.
 
 ## Créer depuis une scène vide
 
 - **Statique** : créer un maillage avec faces et UV. Le parcours neuf statique
   attend un matériau utilisé. Le dossier du jeu n'est pas nécessaire si les
   images requises sont fournies.
-- **Humanoïde** : cliquer **Créer une armature humanoïde**, adapter les pivots,
-  puis préparer le maillage sélectionné. Les groupes sont créés, pas les poids
-  choisis à votre place. Chaque sommet doit dépendre d'un seul os à poids 1.
+- **Humanoïde** : dans **Armatures**, cliquer sur **Créer une armature humanoïde**
+  et adapter les pivots. Sélectionner l’armature puis le maillage (objet actif)
+  et cliquer sur **Lier le maillage sélectionné à l’armature**. Le bouton ajoute
+  un modificateur Armature et crée les groupes de sommets. Attribuer ensuite
+  chaque sommet à un seul os, avec un poids de 1.
 - **Non-humanoïde** : créer une armature depuis le BMD de référence puis
   construire sa géométrie. Ce parcours réutilise la hiérarchie/pivots/rôles,
   pas la carrosserie, les collisions ou toutes les commandes du donneur.
@@ -46,9 +51,10 @@ charger, par exemple `obi_wan.bmd`. Ce nom cible est distinct du nom de l'objet.
 1. Dans le matériau, choisir l'**Image BMD**, assigner le matériau aux faces
    et régler les UV. Le graphe complet d'un shader Blender n'est pas exporté.
 2. Choisir un **dossier de mod vide**, en dehors du dossier du jeu. Son dossier
-   parent doit déjà exister. Pour **BMD cible**, saisir le nom du fichier à
-   remplacer, sans chemin (par exemple `obi_wan.bmd`).
-3. Cliquer **Exporter le dossier de mod**.
+   parent doit déjà exister. **Nom du fichier BMD** est le nom qui sera écrit
+   dans `res/MODEL/` et que le jeu doit charger (par exemple `obi_wan.bmd`).
+   Pour un modèle importé, laisser ce champ vide pour reprendre le nom source.
+3. Cliquer sur **Exporter le BMD vers le mod**.
 
 ```text
 MonMod/
@@ -62,6 +68,13 @@ MonMod/
 Le BMD conserve le nom de la texture ; l’image reste un fichier séparé.
 L’extension place les nouvelles images dans `res/MODEL/tga/`. Si le modèle
 réutilise une texture déjà présente dans le jeu, il n’est pas nécessaire de la recopier.
+
+Les sections **FBX** et **.pwr** exportent dans le même dossier de mod. Pour
+un FBX de niveau, saisir son nom (par exemple `fed`) : le fichier sera écrit
+dans `res/level/jpx/fed/fed.fbx`. Pour les bonus, sélectionner le niveau PWR
+importé ou ses marqueurs : `res/level/powerups/` recevra le fichier sous son
+nom d’origine. On peut ajouter plusieurs fichiers distincts à un mod ; les
+exports ne remplacent pas un fichier existant.
 
 ## Installer le mod
 

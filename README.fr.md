@@ -22,7 +22,8 @@ vous sera utile et qu’elle vous permettra de créer de super mods à votre tou
 
 ## Premiers pas
 
-Téléchargez `bmdbattle-0.6.44.zip` depuis les [releases GitHub](https://github.com/EnneiteG/BMDBattle/releases).
+Utilisez le ZIP installable des [releases GitHub](https://github.com/EnneiteG/BMDBattle/releases)
+ou construisez celui de la source actuelle avec la commande ci-dessous.
 Dans **Préférences → Extensions**, ouvrez le menu **Installer depuis le disque**
 et choisissez le ZIP de l’extension. Dans la vue 3D, appuyez sur **N**, ouvrez
 **BMDBattle**, puis cliquez sur **Importer BMD** pour charger un premier modèle.

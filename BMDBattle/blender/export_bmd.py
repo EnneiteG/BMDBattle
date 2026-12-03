@@ -668,7 +668,8 @@ if bpy is not None:
             self.layout.prop(context.scene,'bmdbattle_export_scope',text='Export')
             meshes = scoped_meshes(context)
             if meshes and has_source(meshes[0]):
-                self.layout.label(text=f'{len(meshes)} BMD mesh(es); edits detected automatically')
+                from .translations import text
+                self.layout.label(text=text('{count} BMD mesh(es); edits detected automatically', count=len(meshes)))
                 if len(meshes)>1:self.layout.label(text='Uses source filenames in the chosen folder.')
             else:
                 self.layout.label(text='Create a BMD from one selected mesh.')

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ..bmd.command_inspection import CommandInspection
 from ..bmd.parser import BMDFile
+from .translations import text
 
 
 def source_inspection(obj):
@@ -49,21 +50,21 @@ def create_operator(bpy):
 def draw_command(layout, inspection, selector):
     nodes = inspection.bmd.submeshes
     layout.label(text='Original source, not current mesh. Packet and command are zero-based.')
-    layout.prop(selector, 'packet', text=f'Packet (0–{len(nodes)-1})')
+    layout.prop(selector, 'packet', text=text('Packet (0–{last})', last=len(nodes)-1))
     if selector.packet >= len(nodes):
         return
     node = nodes[selector.packet]
     layout.label(text=f'{node.name} | {node.texture or "(no texture)"} | C0={node.C0}')
     if not node.C0:
         return
-    layout.prop(selector, 'command', text=f'Command (0–{node.C0-1})')
+    layout.prop(selector, 'command', text=text('Command (0–{last})', last=node.C0-1))
     tail = inspection.bmd.stream_spans.get(node.sect3_off, 0) - 4*node.C0
     if tail > 0:
-        layout.label(text=f'{tail} bytes after the C0 words to the next anchor; meaning unproven.')
+        layout.label(text=text('{tail} bytes after the C0 words to the next anchor; meaning unproven.', tail=tail))
     if selector.command >= node.C0:
         return
     r = next(row for row in inspection.packet(selector.packet) if row['command'] == selector.command)
-    layout.label(text=f'Raw indices: {r["raw_indices"]}')
+    layout.label(text=text('Raw indices: {indices}', indices=r['raw_indices']))
     if r['opaque']:
         layout.label(text='Physically short: raw UV/RGBA known; owners and purpose unknown.', icon='INFO')
     else:

@@ -4,7 +4,8 @@ from . import corner_source, export_bmd, export_level_fbx, export_scope, face_ma
 from . import grid_preview, mesh_diagnostics, reference_armature, s3_choice
 
 if export_bmd.bpy is not None:
-    from . import export_mod, humanoid, mod_project
+    from . import export_mod, humanoid, mod_project, translations
+    from bpy.app.translations import pgettext_iface as iface
 
     class BMDBATTLE_PT_open(export_bmd.bpy.types.Panel):
         bl_label = 'Models and levels'
@@ -16,31 +17,41 @@ if export_bmd.bpy is not None:
         def draw(self, context):
             layout = self.layout
             layout.operator_context = 'INVOKE_DEFAULT'
-            layout.operator('bmdbattle.import_bmd', text='Importer BMD', icon='IMPORT')
-            layout.operator('bmdbattle.reference_armature', icon='ARMATURE_DATA')
-            active = context.active_object
-            if active is not None and active.get(reference_armature.SCHEMA):
-                layout.label(text='Géométrie neuve, armature de référence')
-            mod = layout.box()
-            mod.label(text='Dossier de mod PowerBattle')
-            mod.prop(context.scene, 'bmdbattle_mod_directory')
-            mod.prop(context.scene, 'bmdbattle_mod_target')
+            layout.prop(context.preferences.addons[mod_project.PACKAGE].preferences, 'game_directory')
+            layout.prop(context.scene, 'bmdbattle_mod_directory')
+
+            bmd = layout.box()
+            bmd.label(text='BMD')
+            bmd.prop(context.scene, 'bmdbattle_mod_target')
             if not context.scene.bmdbattle_mod_target and context.active_object:
                 suggested = export_mod.BMDBATTLE_OT_export_mod.suggested(context)
                 if suggested:
-                    mod.label(text=f'Nom proposé : {suggested}')
-            mod.operator('bmdbattle.export_mod', icon='EXPORT')
-            mod.operator('bmdbattle.create_humanoid', icon='ARMATURE_DATA')
-            mod.operator('bmdbattle.prepare_humanoid_mesh')
-            mod.label(text='Les animations du jeu proviennent des CAD externes.')
-            layout.operator('wm.fbx_import', text='Import FBX', icon='IMPORT')
-            layout.operator('bmdbattle.import_pwr', text='Import .pwr', icon='IMPORT')
+                    bmd.label(text=iface('Suggested filename: {name}').format(name=suggested), translate=False)
+            bmd.operator('bmdbattle.import_bmd', text='Import BMD', icon='IMPORT')
+            bmd.operator('bmdbattle.export_mod', icon='EXPORT')
+            bmd.operator('bmdbattle.export_bmd', text='Save BMD separately…', icon='FILEBROWSER')
+
+            fbx = layout.box()
+            fbx.label(text='FBX')
+            fbx.operator('wm.fbx_import', text='Import FBX', icon='IMPORT')
+            fbx.operator('bmdbattle.export_level_fbx', text='Export level FBX to mod…', icon='EXPORT').to_mod = True
+
+            pwr = layout.box()
+            pwr.label(text='.pwr')
+            pwr.operator('bmdbattle.import_pwr', text='Import .pwr', icon='IMPORT')
+            pwr.operator('bmdbattle.export_pwr', text='Export .pwr to mod', icon='EXPORT').to_mod = True
             if level_pwr.AssignPreview.poll(context):
-                layout.operator('bmdbattle.assign_pwr_preview', text='Set power-up BMD preview')
-            layout.prop(context.scene,'bmdbattle_export_scope',text='Export')
-            layout.operator('bmdbattle.export_bmd', text='Export BMD', icon='EXPORT')
-            layout.operator('bmdbattle.export_level_fbx', text='Export level FBX', icon='EXPORT')
-            layout.operator('bmdbattle.export_pwr', text='Export .pwr', icon='EXPORT')
+                pwr.operator('bmdbattle.assign_pwr_preview', text='Set power-up BMD preview')
+            layout.prop(context.scene, 'bmdbattle_export_scope')
+
+            rigs = layout.box()
+            rigs.label(text='Armatures', icon='ARMATURE_DATA')
+            rigs.operator('bmdbattle.create_humanoid')
+            rigs.operator('bmdbattle.reference_armature')
+            if reference_armature.selected_pair(context):
+                rigs.operator('bmdbattle.prepare_reference_mesh')
+            else:
+                rigs.operator('bmdbattle.prepare_humanoid_mesh')
             if export_bmd.BMDBATTLE_OT_preflight_bmd.poll(context):
                 layout.label(text='Edit the base mesh, UV map or corner RGB.')
                 layout.label(text='Return to Object Mode to check and export.')
@@ -61,6 +72,7 @@ if export_bmd.bpy is not None:
 def register():
     if export_bmd.bpy is not None:
         bpy=export_bmd.bpy
+        translations.register()
         bpy.types.Scene.bmdbattle_export_scope=bpy.props.EnumProperty(
             name='Export scope',items=export_scope.ITEMS,default='SELECTED')
         mod_project.register()
@@ -103,3 +115,5 @@ def unregister():
     import_cad.unregister()
     reference_armature.unregister()
     import_bmd.unregister()
+    if export_bmd.bpy is not None:
+        translations.unregister()

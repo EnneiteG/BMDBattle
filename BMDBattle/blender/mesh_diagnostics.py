@@ -4,6 +4,7 @@ from math import atan2, degrees, hypot, isfinite
 from struct import error as StructError
 
 from . import authored_articulated, export_bmd, grid_preview
+from .translations import text
 from ..bmd import authored_articulated as rig_writer
 from ..bmd.authored_static import is_authored as is_authored_static
 from ..bmd.geometry import build_mesh_data
@@ -152,12 +153,12 @@ def _select_weights(context, obj, issues):
 
 if bpy is not None:
     class BMDBATTLE_OT_mesh_diagnostics(bpy.types.Operator):
-        """Sélectionner les problèmes sans changer les poids ni déplacer de points"""
+        """Select affected elements without changing weights or moving vertices"""
         bl_idname = 'bmdbattle.mesh_diagnostics'
-        bl_label = 'Diagnostic BMD'
+        bl_label = 'BMD diagnostics'
         bl_options = {'UNDO'}
 
-        domain: bpy.props.EnumProperty(items=(('WEIGHTS', 'Poids', ''), ('GRID', 'Grille', '')),
+        domain: bpy.props.EnumProperty(items=(('WEIGHTS', 'Weights', ''), ('GRID', 'Grid', '')),
                                        options={'SKIP_SAVE'})
 
         @classmethod
@@ -173,32 +174,37 @@ if bpy is not None:
                     issues = inspect_weights(obj)
                     _select_weights(context, obj, issues)
                     elements = obj.data.vertices
-                    title = 'Poids rigides BMD'
-                    lines = [f'Sommet {i} : {kind} · '
-                             + (', '.join(f'{name}={value:.8g}' for name, value in weights) or 'aucun poids')
+                    title = text('Rigid BMD weights')
+                    kinds = {'sans influence': 'No influence', 'influences multiples': 'Multiple influences',
+                             'poids unique différent de 1': 'Single weight is not 1'}
+                    lines = [text('Vertex {i}: {kind} · {weights}', i=i, kind=text(kinds[kind]),
+                                  weights=', '.join(f'{name}={value:.8g}' for name, value in weights) or text('No weights'))
                              for i, (kind, weights) in issues.items()]
                 else:
                     issues, skipped, scope = inspect_faces(obj)
                     grid_preview._select(context, obj, issues)
                     elements = obj.data.polygons
-                    title = f'Grille BMD · {scope}'
-                    lines = [f'Face {i} : {kind} · Δ XYZ max {delta:.5g} pas · aire {old:.5g} → {new:.5g} pas²'
-                             + (f' · Δ normale {angle:.4g}°' if angle is not None else '')
+                    title = text('BMD grid · {scope}', scope=text('Native estimate' if scope == 'estimation native' else 'Authoring grid'))
+                    kinds = {'effondrée par la grille': 'Collapsed on grid', 'déjà plate': 'Already flat',
+                             'normale modifiée': 'Normal changed'}
+                    lines = [text('Face {i}: {kind} · max Δ XYZ {delta:.5g} steps · area {old:.5g} → {new:.5g} steps²',
+                                  i=i, kind=text(kinds[kind]), delta=delta, old=old, new=new)
+                             + (text(' · normal Δ {angle:.4g}°', angle=angle) if angle is not None else '')
                              for i, rows in issues.items() for kind, angle, delta, old, new in rows]
                     if skipped:
-                        lines.insert(0, f'{skipped} triangle(s) sans position calculable.')
+                        lines.insert(0, text('{count} triangle(s) without computable positions.', count=skipped))
             except (OSError, ValueError, StructError) as exc:
                 self.report({'WARNING'}, str(exc))
                 return {'CANCELLED'}
             hidden = sum(elements[i].hide for i in issues)
-            status = f'{len(issues)-hidden} sélectionné(s), {hidden} masqué(s). Tab pour éditer.'
+            status = text('{visible} selected, {hidden} hidden. Tab to edit.', visible=len(issues)-hidden, hidden=hidden)
 
             def draw(popup, _context):
                 popup.layout.label(text=status)
                 for line in lines[:12]:
                     popup.layout.label(text=line)
                 if len(lines) > 12:
-                    popup.layout.label(text=f'{len(lines)-12} mesure(s) de plus ; sélection complète dans le maillage.')
+                    popup.layout.label(text=text('{count} more; all affected elements are selected in the mesh.', count=len(lines)-12))
 
             if not bpy.app.background:
                 context.window_manager.popup_menu(draw, title=title, icon='INFO')
@@ -212,8 +218,8 @@ def draw(layout, context):
     box = layout.box()
     box.operator_context = 'EXEC_DEFAULT'
     if any(mod.type == 'ARMATURE' for mod in context.active_object.modifiers):
-        box.operator('bmdbattle.mesh_diagnostics', text='Diagnostiquer les poids BMD').domain = 'WEIGHTS'
-    box.operator('bmdbattle.mesh_diagnostics', text='Diagnostiquer la grille BMD').domain = 'GRID'
+        box.operator('bmdbattle.mesh_diagnostics', text='Check BMD weights').domain = 'WEIGHTS'
+    box.operator('bmdbattle.mesh_diagnostics', text='Check BMD grid').domain = 'GRID'
 
 
 def register():

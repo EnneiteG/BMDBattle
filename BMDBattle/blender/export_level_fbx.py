@@ -52,12 +52,21 @@ if bpy is not None:
         bl_label = 'Export Jedi Power Battles level FBX'
         filename_ext = '.fbx'
         filter_glob: bpy.props.StringProperty(default='*.fbx', options={'HIDDEN'})
+        to_mod: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
+        level_name: bpy.props.StringProperty(name='Level name', description='Game level name, for example fed')
+
+        def invoke(self, context, event):
+            if self.to_mod:
+                return context.window_manager.invoke_props_dialog(self)
+            return ExportHelper.invoke(self, context, event)
 
         @classmethod
         def poll(cls, context):
             return context.mode == 'OBJECT' and bool(export_scope.objects(context))
 
         def draw(self, context):
+            if self.to_mod:
+                self.layout.prop(self, 'level_name')
             self.layout.prop(context.scene,'bmdbattle_export_scope',text='Export')
 
         def execute(self, context):
@@ -73,7 +82,16 @@ if bpy is not None:
                         global_matrix=axis_conversion(to_forward='-Z', to_up='Y').to_4x4(),
                         object_types={'MESH', 'EMPTY'}, use_mesh_modifiers=False, bake_anim=False,
                         use_mesh_edges=False, use_tspace=False, mesh_smooth_type='OFF', use_custom_props=True)
-                publish(bpy.path.abspath(self.filepath), write)
+                if self.to_mod:
+                    from . import mod_project
+                    level = mod_project.game_basename(self.level_name)
+                    with mod_project.staged_resources(mod_project.mod_root(context)) as res:
+                        folder = res / 'level' / 'jpx' / level
+                        folder.mkdir(parents=True)
+                        if write(folder / (level + '.fbx')) != {'FINISHED'}:
+                            raise ValueError('FBX export cancelled')
+                else:
+                    publish(bpy.path.abspath(self.filepath), write)
             except (OSError, RuntimeError, ValueError) as exc:
                 self.report({'ERROR'}, str(exc))
                 return {'CANCELLED'}
