@@ -31,10 +31,15 @@ The sidebar follows Blender’s interface language (English or French).
 - **Humanoid:** under **Armatures**, choose **Create humanoid armature** and
   adjust the pivots. Select the rig, then the mesh (active object), and click
   **Bind selected mesh to armature**. This adds an Armature modifier and vertex
-  groups; assign each vertex to one bone at weight 1.
+  groups. Unlike **Ctrl+P → With Automatic Weights**, it does not calculate
+  weights or change the mesh’s parent. In Edit Mode, select the vertices for
+  one bone, choose its vertex group, set **Weight** to `1.0`, and click **Assign**.
+  Each vertex must belong to just one deforming bone at full weight.
 - **Vehicle or other non-humanoid:** use **Create armature from reference BMD…**
   to take the hierarchy, pivots and bone roles from a reference BMD. Build
-  your own geometry around that rig. This does not copy the donor’s bodywork,
+  your own geometry around that rig. In Object Mode, select just the new mesh
+  and the reference rig, then click **Bind mesh to reference armature**. Assign
+  the weights as above. This does not copy the donor’s bodywork,
   collision geometry or all its rendering commands.
 
 The game supplies animations from external CAD files. Blender Actions are not

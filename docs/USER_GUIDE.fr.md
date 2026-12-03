@@ -35,10 +35,16 @@ Le [README](../README.fr.md) explique comment produire le ZIP depuis les sources
 - **Humanoïde** : dans **Armatures**, cliquer sur **Créer une armature humanoïde**
   et adapter les pivots. Sélectionner l’armature puis le maillage (objet actif)
   et cliquer sur **Lier le maillage sélectionné à l’armature**. Le bouton ajoute
-  un modificateur Armature et crée les groupes de sommets. Attribuer ensuite
-  chaque sommet à un seul os, avec un poids de 1.
+  un modificateur Armature et crée les groupes de sommets. Contrairement à
+  **Ctrl+P → Avec des poids automatiques**, il ne calcule pas les poids et ne
+  change pas le parent du maillage. En mode Édition, sélectionner les sommets
+  d’un os, choisir son groupe, régler le **Poids** sur `1,0` et cliquer sur
+  **Attribuer**. Chaque sommet doit suivre un seul os déformant, à plein poids.
 - **Non-humanoïde** : créer une armature depuis le BMD de référence puis
-  construire sa géométrie. Ce parcours réutilise la hiérarchie/pivots/rôles,
+  construire sa géométrie. En mode Objet, sélectionner uniquement le maillage
+  neuf et l’armature de référence, puis cliquer sur **Lier le maillage à
+  l’armature de référence**. Attribuer les poids comme ci-dessus.
+  Ce parcours réutilise la hiérarchie/pivots/rôles,
   pas la carrosserie, les collisions ou toutes les commandes du donneur.
   Il ne garantit pas qu'une armature arbitraire accepte un CAD existant.
 
