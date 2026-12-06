@@ -83,10 +83,18 @@ def has_source(obj):
     return any(obj.get(key) for key in ('bmd_source_path', 'bmd_source_sha256', 'bmd_armature', fed_lock.EDITED))
 
 
-def source_mesh(context, obj, positions=False, attributes=False, auto=False, *, texture_plan=None):
+def can_rebuild_static(obj):
+    return (obj is not None and obj.type == 'MESH' and bool(obj.get('bmd_source_path'))
+            and not obj.get('bmd_armature') and not obj.modifiers and not obj.data.shape_keys)
+
+
+def source_mesh(context, obj, positions=False, attributes=False, auto=False, *, texture_plan=None,
+                rebuild_static=False):
     """Check unevaluated source data; an active CAD Action is not baked to BMD."""
     if context.mode != 'OBJECT' or obj is None:
         raise ValueError('Select a mesh in Object mode')
+    if rebuild_static and (not auto or not can_rebuild_static(obj)):
+        raise ValueError('Static rebuild requires one imported, unrigged mesh without modifiers or shape keys')
     if obj.type == 'MESH' and auto and not has_source(obj):
         if any(m.type == 'ARMATURE' for m in obj.modifiers):
             normal_edit_guard(obj.data)
@@ -108,6 +116,13 @@ def source_mesh(context, obj, positions=False, attributes=False, auto=False, *, 
         raise ValueError('Original BMD hash differs from the imported source')
     from ..bmd.parser import BMDFile
     bmd = BMDFile.from_bytes(document.source_path, document.source_bytes)
+    if rebuild_static:
+        # This is an explicit replacement, not a reconstruction of native records.
+        # Check the source hierarchy too, so unlinking a rig cannot flatten it by mistake.
+        if bmd.parent_by_index or any(node.bone_id for node in bmd.submeshes):
+            raise ValueError('An articulated source cannot be rebuilt as a static mesh')
+        normal_edit_guard(obj.data)
+        return authored_static.build(obj, attribute_loop_request, origin=document, texture_plan=texture_plan)
     if auto and rig is not None and not obj.get(fed_lock.EDITED) and authored_rig_bmd.is_authored(bmd):
         normal_edit_guard(obj.data)
         return authored_articulated.build(obj, attribute_loop_request, bmd=bmd, origin=document,
@@ -218,6 +233,9 @@ def source_mesh(context, obj, positions=False, attributes=False, auto=False, *, 
         try:
             return rebuild_export()
         except ValueError as error:
+            if rig is None and 'copied point provenance has no unique' in str(error):
+                from .translations import text
+                raise ValueError(text('Several vertices share the same source ID. To replace the original geometry, enable Rebuild from current mesh.')) from error
             if legacy_refusal:
                 raise ValueError(f'{error}; legacy path: {legacy_refusal}') from error
             if rig is not None:
@@ -425,7 +443,7 @@ def preflight_issue(error):
     return {'code':'export_refused','message':message,'hint':'Check this exact profile constraint; preflight does not repair or modify the mesh.'}
 
 
-def preflight_bmd(context, obj, export_mode='NO_CHANGES', filepath=None):
+def preflight_bmd(context, obj, export_mode='NO_CHANGES', filepath=None, *, rebuild_static=False):
     """Validate the CURRENT edited base mesh and encoding in memory; write nothing.
 
     The same source_mesh/writer guards are used for real export. Return no prepared
@@ -439,7 +457,8 @@ def preflight_bmd(context, obj, export_mode='NO_CHANGES', filepath=None):
         if export_mode!='AUTO' and export_mode not in {mode[0] for mode in EXPORT_MODES}:
             raise ValueError('Unknown BMD export mode; choose No Changes, Positions or UV / RGB')
         positions=export_mode=='POSITIONS';attributes=export_mode=='UV_RGB'
-        document=source_mesh(context,obj,positions=positions,attributes=attributes,auto=export_mode=='AUTO')
+        document=source_mesh(context,obj,positions=positions,attributes=attributes,auto=export_mode=='AUTO',
+                             rebuild_static=rebuild_static)
         report=document.report()
         if filepath:
             result['destination']=str(export_destination(document,filepath));result['destination_checked']=True
@@ -556,10 +575,12 @@ def _write_with_atlases(outputs, sidecars):
             raise
 
 
-def export_scoped(context, filepath, mode='AUTO', *, warnings=None):
+def export_scoped(context, filepath, mode='AUTO', *, warnings=None, rebuild_static=False):
     meshes=scoped_meshes(context)
     if not meshes:
         raise ValueError('No mesh in the export scope')
+    if rebuild_static and len(meshes) != 1:
+        raise ValueError('Select only one imported mesh for a static rebuild')
     if len(meshes) > 1 and not has_source(meshes[0]):
         raise ValueError('Select one authored static mesh to create a BMD')
     if bpy is not None and mode == 'AUTO' and len(meshes) == 1 and any(
@@ -567,7 +588,7 @@ def export_scoped(context, filepath, mode='AUTO', *, warnings=None):
             for slot in meshes[0].material_slots):
         from .export_mod import build_payload
 
-        doc, data, textures = build_payload(context, meshes[0], Path(filepath).name)
+        doc, data, textures = build_payload(context, meshes[0], Path(filepath).name, rebuild_static=rebuild_static)
         dest = export_destination(doc, filepath)
         _write_with_atlases({dest: data}, {dest.with_name(name): blob for name, blob in textures.items()})
         return [dest]
@@ -576,7 +597,8 @@ def export_scoped(context, filepath, mode='AUTO', *, warnings=None):
     topology_sources={}
     grouped_outputs=set()
     for obj in meshes:
-        doc=source_mesh(context,obj,positions=mode=='POSITIONS',attributes=mode=='UV_RGB',auto=mode=='AUTO')
+        doc=source_mesh(context,obj,positions=mode=='POSITIONS',attributes=mode=='UV_RGB',auto=mode=='AUTO',
+                        rebuild_static=rebuild_static)
         source=doc.document if hasattr(doc,'document') else doc
         dest=export_destination(doc, filepath if len(meshes)==1 else Path(filepath).parent/source.source_path.name)
         if dest in outputs:
@@ -627,12 +649,18 @@ def export_scoped(context, filepath, mode='AUTO', *, warnings=None):
 
 
 if bpy is not None:
+    def static_rebuild_option():
+        return bpy.props.BoolProperty(name='Rebuild from current mesh', default=False, options={'SKIP_SAVE'},
+            description='Write a new static BMD from the current geometry, UVs and colors instead of preserving original BMD records')
+
+
     class BMDBATTLE_OT_preflight_bmd(bpy.types.Operator):
         """Check current BMD edits without writing, repairing or baking anything."""
         bl_idname='bmdbattle.preflight_bmd'
         bl_label='Check BMD Re-export'
         export_mode: bpy.props.EnumProperty(default='AUTO',items=(('AUTO','Automatic','Detect edits'),)+EXPORT_MODES,options={'HIDDEN','SKIP_SAVE'})
         destination: bpy.props.StringProperty(name='Optional output',subtype='FILE_PATH',default='')
+        rebuild_static: static_rebuild_option()
 
         @classmethod
         def poll(cls, context):
@@ -644,10 +672,13 @@ if bpy is not None:
 
         def draw(self, context):
             self.layout.prop(self,'destination')
+            if self.export_mode == 'AUTO' and can_rebuild_static(export_scope.active_bmd_mesh(context)):
+                self.layout.prop(self, 'rebuild_static')
             self.layout.label(text='Check current edits only; no file is created.')
 
         def execute(self, context):
-            result=preflight_bmd(context,export_scope.active_bmd_mesh(context),self.export_mode,self.destination or None)
+            result=preflight_bmd(context,export_scope.active_bmd_mesh(context),self.export_mode,self.destination or None,
+                                 rebuild_static=self.rebuild_static)
             def draw_popup(popup, _context):draw_preflight_result(popup.layout,result)
             context.window_manager.popup_menu(draw_popup,title='BMD re-export preflight',icon='CHECKMARK' if result['ok'] else 'ERROR')
             if not result['ok']:
@@ -665,12 +696,15 @@ if bpy is not None:
         bl_options = {"REGISTER"}
 
         filename_ext = ".bmd"
+        rebuild_static: static_rebuild_option()
         filter_glob: bpy.props.StringProperty(default="*.bmd", options={"HIDDEN"})
         export_mode: bpy.props.EnumProperty(default='AUTO', items=(('AUTO','Automatic','Detect edits'),)+EXPORT_MODES, options={'HIDDEN','SKIP_SAVE'})
 
         def draw(self, context):
             self.layout.prop(context.scene,'bmdbattle_export_scope',text='Export')
             meshes = scoped_meshes(context)
+            if self.export_mode == 'AUTO' and len(meshes) == 1 and can_rebuild_static(meshes[0]):
+                self.layout.prop(self, 'rebuild_static')
             if meshes and has_source(meshes[0]):
                 from .translations import text
                 self.layout.label(text=text('{count} BMD mesh(es); edits detected automatically', count=len(meshes)))
@@ -686,7 +720,8 @@ if bpy is not None:
         def execute(self, context):
             warnings = []
             try:
-                written=export_scoped(context,bpy.path.abspath(self.filepath),self.export_mode,warnings=warnings)
+                written=export_scoped(context,bpy.path.abspath(self.filepath),self.export_mode,warnings=warnings,
+                                      rebuild_static=self.rebuild_static)
             except (OSError, ValueError, struct.error) as exc:
                 self.report({'ERROR'}, str(exc))
                 return {'CANCELLED'}

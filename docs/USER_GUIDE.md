@@ -30,6 +30,11 @@ The sidebar follows Blender’s interface language (English or French).
    its mesh: only the mesh is exported. **Save BMD separately…** opens a file
    picker if you only need the BMD.
 
+If export cannot identify the original vertex after duplication or extrusion,
+enable **Rebuild from current mesh** in the export dialog. For a static model,
+this writes a new BMD from the mesh faces, UVs and colors. Original command
+records are not retained. Leave it unchecked for edits that must preserve them.
+
 ## Create a model from scratch
 
 - **Static object:** create a mesh with faces, UVs and a single assigned

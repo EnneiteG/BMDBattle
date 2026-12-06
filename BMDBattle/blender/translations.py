@@ -1,5 +1,10 @@
 """English UI source strings and their French Blender translations."""
 FRENCH = {
+    'Several vertices share the same source ID. To replace the original geometry, enable Rebuild from current mesh.':
+        'Plusieurs sommets ont le même identifiant d’origine. Pour remplacer la géométrie d’origine, cocher « Reconstruire depuis le maillage actuel ».',
+    'Rebuild from current mesh': 'Reconstruire depuis le maillage actuel',
+    'Write a new static BMD from the current geometry, UVs and colors instead of preserving original BMD records':
+        'Créer un nouveau BMD statique à partir de la géométrie, des UV et des couleurs actuels, sans conserver les enregistrements BMD d’origine',
     'BMD grid · {scope}': 'Grille BMD · {scope}',
     'Rigid BMD weights': 'Poids rigides BMD',
     'Vertex {i}: {kind} · {weights}': 'Sommet {i} : {kind} · {weights}',

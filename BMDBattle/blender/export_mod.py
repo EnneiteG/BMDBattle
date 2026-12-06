@@ -13,9 +13,9 @@ from .uv_values import BLENDER_UVS
 from .mod_textures import TexturePlan, rewrite_native, selected_image, texture_resource
 
 
-def build_payload(context, obj, filename):
+def build_payload(context, obj, filename, *, rebuild_static=False):
     plan = TexturePlan(mod_project.game_folder(context, 'res/MODEL/tga'))
-    document = export_bmd.source_mesh(context, obj, auto=True, texture_plan=plan)
+    document = export_bmd.source_mesh(context, obj, auto=True, texture_plan=plan, rebuild_static=rebuild_static)
     data = document.serialize()
     model = BMDFile.from_bytes(filename, data)
     native_refs = {node.texture for node in model.submeshes if node.C0 and node.texture}
@@ -74,6 +74,7 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
     bl_label = 'Export BMD to mod'
     bl_description = 'Write the active mesh and its textures to the mod output folder'
     bl_options = {'REGISTER'}
+    rebuild_static: export_bmd.static_rebuild_option()
 
     @classmethod
     def poll(cls, context):
@@ -86,6 +87,8 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
         layout = self.layout
         layout.prop(context.scene, 'bmdbattle_mod_directory')
         layout.prop(context.scene, 'bmdbattle_mod_target')
+        if export_bmd.can_rebuild_static(active_bmd_mesh(context)):
+            layout.prop(self, 'rebuild_static')
         if not context.scene.bmdbattle_mod_target:
             source = self.suggested(context)
             if source:
@@ -102,7 +105,8 @@ class BMDBATTLE_OT_export_mod(bpy.types.Operator):
         try:
             root = mod_project.mod_root(context)
             filename = mod_project.target_filename(context.scene.bmdbattle_mod_target or self.suggested(context))
-            _, data, textures = build_payload(context, active_bmd_mesh(context), filename)
+            _, data, textures = build_payload(context, active_bmd_mesh(context), filename,
+                                              rebuild_static=self.rebuild_static)
             dest = publish(root, filename, data, textures)
         except (OSError, RuntimeError, ValueError, struct.error) as error:
             self.report({'ERROR'}, str(error))

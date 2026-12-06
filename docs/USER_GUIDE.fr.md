@@ -34,6 +34,13 @@ Le [README](../README.fr.md) explique comment produire le ZIP depuis les sources
    **Enregistrer le BMD
    séparément…** ouvre un sélecteur pour exporter le BMD seul ailleurs.
 
+Si l’export ne sait plus identifier le sommet d’origine après des duplications
+ou des extrusions, cocher **Reconstruire depuis le maillage actuel** dans la
+fenêtre d’export. Pour un modèle statique, cette option écrit un nouveau BMD
+à partir des faces, des UV et des couleurs du maillage. Les données propres aux
+commandes d’origine ne sont pas reprises. Laisser la case décochée pour une
+retouche qui doit les préserver.
+
 ## Créer depuis une scène vide
 
 - **Statique** : créer un maillage avec faces et UV. Le parcours neuf statique
