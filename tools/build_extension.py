@@ -29,7 +29,7 @@ def sources(directory):
         allowed_python = (
             name in {"__init__.py", "metadata.py"}
             or (len(relative.parts) > 1 and relative.parts[0] in
-                {"blender", "bmd", "cad", "vendor_fbx"} and path.suffix == ".py")
+                {"blender", "bmd", "cad", "j3d", "vendor_fbx"} and path.suffix == ".py")
         )
         if not allowed_python and name not in {"blender_manifest.toml", "LICENSE.txt", "COPYING"}:
             raise ValueError(f"Unexpected extension file: {name}")

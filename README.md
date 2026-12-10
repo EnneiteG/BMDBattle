@@ -6,6 +6,8 @@ A Blender extension by **EnneiteG** for editing the BMD models in the 2025
 remaster of *Star Wars Episode I: Jedi Power Battles*. Reshape an existing
 model or build one from scratch, export it with its textures, then reopen the
 exported BMD in Blender to keep working on it.
+You can also import [J3D levels](docs/USER_GUIDE.md#edit-j3d-level-collisions)
+and export edited static collisions.
 
 **Tested Blender versions:** 5.2.2 LTS and 5.3.0.
 

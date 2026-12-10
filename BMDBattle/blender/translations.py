@@ -1,5 +1,39 @@
 """English UI source strings and their French Blender translations."""
 FRENCH = {
+    'Face properties': 'Propriétés des faces',
+    'Selected faces: {n}': 'Faces sélectionnées : {n}',
+    'Slope slide': 'Glissade de pente',
+    'Liquid surface': 'Surface liquide',
+    'Change selected face tag': 'Modifier le tag des faces sélectionnées',
+    'Change this tag on selected faces only, keeping every other bit':
+        'Modifier ce tag sur les seules faces sélectionnées et conserver tous les autres bits',
+    'Select faces with this tag': 'Sélectionner les faces avec ce tag',
+    'Select visible faces with this tag on the active collision mesh':
+        'Sélectionner les faces visibles du maillage de collision actif qui portent ce tag',
+    'Enable on all': 'Activer sur toutes',
+    'Remove from all': 'Retirer de toutes',
+    'Technical details': 'Détails techniques',
+    'Select at least one collision face.': 'Sélectionnez au moins une face de collision.',
+    'Inherited at export: {n}': 'Hérité à l’export : {n}',
+    'Explicit bits: {bits} (mask {mask}) × {n}': 'Bits définis : {bits} (masque {mask}) × {n}',
+    'Source: excluded from raycast: {n}/{total}': 'Source : exclues du test de rayon : {n}/{total}',
+    'Weld matching J3D seams': 'Souder les bords J3D compatibles',
+    'Join matching edges of compatible surfaces and use reconstruction on export':
+        'Souder les arêtes communes des surfaces compatibles et reconstruire à l’export',
+    'Rebuild edited collision surfaces': 'Reconstruire les surfaces J3D modifiées',
+    'Export merged, added, removed or moved geometry by rebuilding its static map cells':
+        'Exporter les fusions, ajouts, suppressions et déplacements en reconstruisant les cellules statiques concernées',
+    'Snap edits to collision grid': 'Aligner les modifications sur la grille de collision',
+    'Round edited vertices in the exported file only; shared vertices must still agree':
+        'Arrondir les sommets modifiés dans le fichier exporté uniquement ; les copies partagées doivent rester cohérentes',
+    'Import JPB level (.j3d)': 'Importer un niveau JPB (.j3d)',
+    'Export edited JPB level (.j3d)': 'Exporter le niveau JPB modifié (.j3d)',
+    'Jedi Power Battles level (.j3d)': 'Niveau Jedi Power Battles (.j3d)',
+    'Select shared collision faces': 'Sélectionner les faces de collision partagées',
+    'Descriptor offset (hex)': 'Adresse du descripteur (hexadécimal)',
+    'Set shared surface flags': 'Modifier les attributs de surface partagés',
+    'New surface flags (hex)': 'Nouveaux attributs de surface (hexadécimal)',
+    'Select all uses of these vertices': 'Sélectionner toutes les utilisations de ces sommets',
     'Several vertices share the same source ID. To replace the original geometry, enable Rebuild from current mesh.':
         'Plusieurs sommets ont le même identifiant d’origine. Pour remplacer la géométrie d’origine, cocher « Reconstruire depuis le maillage actuel ».',
     'Rebuild from current mesh': 'Reconstruire depuis le maillage actuel',

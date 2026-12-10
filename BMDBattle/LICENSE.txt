@@ -25,3 +25,9 @@ distributed here under GPL version 3. Copyright Campbell Barton, Bastien
 Montagne, Blender Foundation and assimp contributors as credited in each
 source header. Upstream: https://github.com/blender/blender-addons/tree/blender-v3.5-release/io_scene_fbx
 Local adaptations: modern Blender mesh/material APIs and package-local imports.
+
+Jedi Power Battles level-format reference: OpenJPB (GTTeancum and
+contributors), Blender level import 4.2.2, revision b0da0eb4:
+https://github.com/GTTeancum/OpenJPB/blob/b0da0eb4/docs/BLENDER_LEVEL_IMPORT.md
+Consulted for format, placement and axis conventions. The BMDBattle ZIP
+does not include OpenJPB source, its native level helper or ufbx.

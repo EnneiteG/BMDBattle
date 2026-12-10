@@ -4,7 +4,7 @@ from . import corner_source, export_bmd, export_level_fbx, export_scope, face_ma
 from . import grid_preview, mesh_diagnostics, reference_armature, s3_choice
 
 if export_bmd.bpy is not None:
-    from . import export_mod, humanoid, mod_project, translations
+    from . import export_mod, humanoid, j3d_tags, level_j3d, mod_project, translations
     from bpy.app.translations import pgettext_iface as iface
 
     class BMDBATTLE_PT_open(export_bmd.bpy.types.Panel):
@@ -35,6 +35,17 @@ if export_bmd.bpy is not None:
             fbx.label(text='FBX')
             fbx.operator('wm.fbx_import', text='Import FBX', icon='IMPORT')
             fbx.operator('bmdbattle.export_level_fbx', text='Export level FBX to mod…', icon='EXPORT').to_mod = True
+
+            j3d = layout.box()
+            j3d.label(text='J3D')
+            j3d.operator('bmdbattle.import_j3d', icon='IMPORT')
+            j3d.operator('bmdbattle.export_j3d', icon='EXPORT')
+            j3d_tags.draw(j3d, context)
+            if level_j3d.SelectDescriptor.poll(context):
+                j3d.operator('bmdbattle.select_j3d_descriptor')
+                j3d.operator('bmdbattle.set_j3d_flags')
+            if level_j3d.SelectVertexUses.poll(context):
+                j3d.operator('bmdbattle.select_j3d_vertex_uses')
 
             pwr = layout.box()
             pwr.label(text='.pwr')
@@ -73,6 +84,8 @@ def register():
     if export_bmd.bpy is not None:
         bpy=export_bmd.bpy
         translations.register()
+        level_j3d.register()
+        j3d_tags.register()
         bpy.types.Scene.bmdbattle_export_scope=bpy.props.EnumProperty(
             name='Export scope',items=export_scope.ITEMS,default='SELECTED')
         mod_project.register()
@@ -98,6 +111,8 @@ def register():
 def unregister():
     if export_bmd.bpy is not None:
         export_bmd.bpy.utils.unregister_class(BMDBATTLE_PT_open)
+        j3d_tags.unregister()
+        level_j3d.unregister()
         for cls in reversed(humanoid.CLASSES):
             export_bmd.bpy.utils.unregister_class(cls)
         export_mod.unregister()

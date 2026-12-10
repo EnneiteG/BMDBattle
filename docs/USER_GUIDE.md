@@ -126,3 +126,59 @@ Actions from its CAD.
   are too close together for the game’s file format to tell them apart.
 - **Collisions:** cutting a visible opening in a model doesn’t necessarily
   mean the player can walk through it in the game.
+## Edit J3D level collisions
+
+Open **N → BMDBattle → J3D → Import JPB level (.j3d)** and choose a file
+under `res/level/W3D`. The level collection holds the collision mesh, a separate
+visual collection, the original path and hash, the chunk inventory and a
+lossless embedded copy of the J3D. Import warnings remain on the collection.
+
+Select **J3D Collision**. In Edit Mode select faces, then open
+**N → BMDBattle → J3D → Face properties**. Click **Slope slide** or **Liquid
+surface** to toggle just that bit. A mixed selection shows a count and
+**Enable on all** / **Remove from all**. The icon beside each tag selects
+visible matching faces of this mesh. Undo with Ctrl+Z. Return to Object Mode
+and export normally: local tag edits automatically rebuild when needed.
+**Technical details** shows raw words; source raycast exclusion is read-only.
+
+In the Spreadsheet's Face domain, `j3d_descriptor`
+is the surface attribute word's file offset; `j3d_instance` identifies a
+placement. In Object Mode, **Select shared collision faces** takes a hex
+offset and selects every use in Edit Mode. Ruins descriptor `449CC` is used
+in **three** placements (cells 211/73 through 211/75).
+
+Move encodable vertices in Edit Mode to change a slope, preserving face order
+and topology. Blender XYZ = (−game X, game Z, game Y) × 0.01; the packed vertex
+format imposes further steps. **Select all uses of these vertices** extends
+your selection to vertices backed by the same packed words. In the Point
+domain, `j3d_vertex_offset = -1` marks fixed vertices. Keep quads planar.
+Return to Object Mode. **Set shared surface
+flags** takes a hex descriptor offset and the complete new hex attribute word.
+In the export dialog, **Snap edits to collision grid** rounds moved vertices in
+the J3D only. Packed vertices use a horizontal step of `0.16` Blender units;
+their vertical step depends on the part. Snapping does not move a vertex back
+inside its cell or propagate edits to other uses of a shared vertex.
+
+**Rebuild edited collision surfaces** supports merging, subdividing, adding
+and deleting faces, or moving one placement without editing its shared
+copies. Use it with existing `.blend` files too. On import, **Weld matching
+J3D seams** joins compatible two-face edges and enables rebuild automatically.
+Edited triangles are clipped to static cells and quantized on export. A new
+face without source identity inherits from the nearest original triangle
+centroid; duplicate a known face to explicitly inherit its properties.
+Loose vertices, unoccupied cells, direct world quads, event-linked parts
+and over-capacity records cannot be rebuilt. A new vertical band within
+a static cell is supported. New imports expose `j3d_source_liquid` and
+`j3d_source_skips_raycast` as face attributes, independent of visual materials.
+
+**Export edited JPB level (.j3d)** can replace a previous export: choose the
+same file and confirm replacement in Blender. The imported source remains protected. With several
+levels open, activate an object of the intended level. Cell moves, changes in
+topology, object transforms and incompatible edits to shared storage are
+rejected. Visual FBX, scripts, cameras and pickups are not rebuilt.
+
+The static preview comes from the companion FBX, or the legacy JPX when
+the FBX is absent and placement is known. Visual sources, CAM and PWR
+files are inventoried in `j3d_dependencies` on the visual collection.
+Textures remain linked to disk. Other J3D gameplay chunks remain embedded
+without being converted into editable objects.

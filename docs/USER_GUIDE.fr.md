@@ -14,6 +14,90 @@ Le panneau suit la langue de l’interface de Blender (français ou anglais).
 
 Le [README](../README.fr.md) explique comment produire le ZIP depuis les sources.
 
+## Modifier les collisions d’un niveau J3D
+
+1. Dans **N → BMDBattle → J3D**, choisir **Importer un niveau JPB (.j3d)**,
+   par exemple `res/level/W3D/ruins.j3d`. La collection du niveau contient
+   le maillage **J3D Collision** et une collection visuelle distincte. Le
+   chemin source, son SHA-256, l’inventaire des blocs et l’archive complète
+   sont conservés dans le `.blend`. Les avertissements d’import sont aussi
+   disponibles dans `j3d_warnings` sur la collection.
+2. Sélectionner **J3D Collision**. En **mode Édition**, sélectionner des faces,
+   puis ouvrir **N → BMDBattle → J3D → Propriétés des faces**. Cliquer sur
+   **Glissade de pente** ou **Surface liquide** pour changer ce tag uniquement.
+   Une sélection mixte affiche le nombre de faces concernées et les actions
+   **Activer sur toutes** / **Retirer de toutes**. L’icône à droite sélectionne
+   les faces visibles de ce maillage portant le tag. **Ctrl+Z** annule l’action.
+   Revenir en mode Objet et exporter normalement : l’extension reconstruit les
+   surfaces si nécessaire pour conserver les tags des autres occurrences.
+   **Détails techniques** affiche les mots bruts ; l’exclusion du test de rayon
+   est une information source distincte, pas un tag « décor ».
+
+   Dans le tableur Blender, domaine **Face**,
+   `j3d_descriptor` identifie le mot d’attributs par son offset dans le
+   fichier ; `j3d_instance` distingue ses placements. En mode Objet,
+   **Sélectionner les faces de collision partagées** prend un offset hexadécimal
+   et sélectionne toutes ses utilisations en mode Édition. Pour Ruins,
+   `449CC` est partagé par **trois** placements (colonnes/lignes 211/73 à
+   211/75). Un changement du descripteur touche les trois.
+3. En mode Édition, déplacer les sommets encodables pour changer la pente,
+   en conservant les faces et leur ordre. Le haut du jeu est l’axe Z de Blender :
+   `(X,Y,Z) Blender = (−X,Z,Y) jeu × 0,01`. Le pas réel dépend aussi de
+   l’encodage du sommet. **Sélectionner toutes les utilisations de ces sommets**
+   étend la sélection aux copies partageant le même mot de sommet. Dans le
+   tableur, domaine **Point**, `j3d_vertex_offset = -1` indique un sommet
+   non déplaçable. Les quatre coins d’un même quadrilatère doivent rester
+   coplanaires. Revenir en mode Objet. Pour changer le mot
+   `j3d_flags`, utiliser **Modifier les attributs de surface partagés** ;
+   saisir l’offset et la **valeur complète**, tous deux en hexadécimal.
+4. Choisir **Exporter le niveau JPB modifié (.j3d)**. Pour remplacer un export
+   précédent, choisir le même fichier et confirmer le remplacement dans Blender.
+   Le J3D source importé reste protégé. Avec plusieurs niveaux ouverts, activer un objet du niveau voulu.
+   Par défaut, l’export refuse les changements de topologie ou de cellule, les
+   transformations d’objet et les éditions contradictoires de références
+   partagées. Il ne régénère pas le décor FBX, les scripts, caméras ou bonus.
+   Les blocs non édités sont repris de l’archive incorporée.
+
+Dans la fenêtre d’export, **Aligner les modifications sur la grille de collision**
+arrondit les sommets déplacés dans le J3D uniquement. Pour un sommet encodé,
+le pas horizontal est de `0,16` unité Blender ; le pas vertical dépend de la
+pièce. L’option ne ramène pas un sommet sorti de sa cellule et ne propage pas
+un déplacement aux autres copies d’un sommet partagé.
+
+**Pour éditer la topologie** (subdiviser, extruder, fusionner, supprimer,
+déplacer une seule occurrence), choisir **Reconstruire les surfaces J3D
+modifiées** dans la fenêtre d’export, y compris avec un `.blend` importé
+avant la 0.6.53. Au nouvel import, l’option **Souder les bords J3D compatibles**
+raccorde les arêtes communes entre deux faces orientées de façon cohérente
+et ayant les mêmes attributs de surface et de requête ; les arêtes ambiguës
+restent séparées. Elle active automatiquement la reconstruction à l’export.
+Les modifications se font en mode Édition sur le maillage J3D, puis l’export
+en mode Objet. Une simple soudure qui ne change aucune face ne change aucun
+octet du J3D.
+
+Les faces modifiées sont triangulées, découpées aux frontières des cellules
+puis arrondies à leur grille dans le fichier exporté. Une face créée sans
+identité de source reprend comme modèle le triangle d’origine dont le centre
+est le plus proche. Pour choisir les attributs sans ambiguïté, dupliquer ou
+subdiviser une face du type voulu. Les sommets isolés n’ont pas de représentation.
+La reconstruction prend en charge les cellules statiques existantes, y compris
+une nouvelle bande de hauteur ; pas la création de cellules sans données de
+zone, les pièces liées à un événement ni les quadrilatères « directs ».
+Une face trop petite ou une table sans place est signalée avant écriture.
+
+`J3D Collision` comprend aussi des **surfaces de gameplay**. Sur un nouvel
+import, les attributs de face `j3d_source_liquid` et `j3d_source_skips_raycast`
+indiquent respectivement le bit liquide et l’exclusion du test de rayon dans
+la source. Ce ne sont ni des matériaux ni des preuves de rendu. Dans Ruins,
+la face 13357 est marquée liquide ; la face verticale 15428 est exclue du
+raycast. Le décor rendu reste dans `J3D Visual ruins`.
+
+Le décor est un aperçu statique du FBX associé, ou du JPX historique si
+le FBX est absent et le placement connu. Le CAM, les PWR et les sources du
+décor sont inventoriés dans `j3d_dependencies` sur la collection visuelle.
+Les textures restent liées à leurs fichiers. Les blocs de gameplay du J3D
+restent disponibles dans l’archive sans être convertis en objets éditables.
+
 ## Modifier un BMD existant
 
 1. En haut du panneau, choisir le **Dossier d’installation du jeu** : celui qui

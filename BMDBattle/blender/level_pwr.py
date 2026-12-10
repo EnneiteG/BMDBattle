@@ -131,6 +131,12 @@ if bpy is not None:
         unit_scale: bpy.props.FloatProperty(name='Scale override (0 = automatic)',
                                             default=0, min=0, precision=6)
 
+        def invoke(self, context, event):
+            from .mod_project import game_folder
+            if not self.filepath and (folder := game_folder(context, 'res/level/powerups')):
+                self.filepath = str(folder) + '/'
+            return ImportHelper.invoke(self, context, event)
+
         def execute(self, context):
             try:
                 path = Path(bpy.path.abspath(self.filepath)).resolve(strict=True)
